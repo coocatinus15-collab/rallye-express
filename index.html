@@ -1599,7 +1599,7 @@ const m=new T.MeshLambertMaterial({map:new T.CanvasTexture(e),transparent:true,o
 const recents=[];function modeleDe(v){const avant=V,type=VOITURES.indexOf(v);V=v;v.forme=FORMES[type];if(!v.modele)v.modele=fabriquer(type,v.forme);V=avant;
 const i=recents.indexOf(v);if(i>=0)recents.splice(i,1);recents.push(v);for(let n=0;recents.length>5&&n<recents.length;){const q=recents[n];if(q===V||q===v||rivaux.some(r=>r.v===q)){n++;continue}recents.splice(n,1);for(const m of[...q.modele.caisse,...q.modele.roues.flatMap(r=>r.children)]){m.geometry.dispose();if(m.material.map&&m.material!==VITRE){m.material.map.dispose();m.material.dispose()}}q.modele=q.maquette=null}return v.modele}
 function habiller(){modeleDe(V);const F=V.forme;
-caisse.clear();for(const m of[...V.modele.caisse,...halosAr,...halosAv])caisse.add(m);roues.forEach((r,n)=>{r.clear();const x=n%2?-1:1;r.position.set(x*(F.l-.1),F.r,F.ess[n>>1]);r.add(V.modele.roues[n],DISQUES[n]);DISQUES[n].position.x=x*.1;DISQUES[n].scale.setScalar(F.r*.63)});DISQUES[0].material.color.set(F.jante).convertSRGBToLinear();marquer(auto);chausser()}
+caisse.clear();for(const m of[...V.modele.caisse,...halosAr,...halosAv,TRINGLES])caisse.add(m);roues.forEach((r,n)=>{r.clear();const x=n%2?-1:1;r.position.set(x*(F.l-.1),F.r,F.ess[n>>1]);r.add(V.modele.roues[n],DISQUES[n]);DISQUES[n].position.x=x*.1;DISQUES[n].scale.setScalar(F.r*.63)});DISQUES[0].material.color.set(F.jante).convertSRGBToLinear();marquer(auto);chausser()}
 function chausser(){const m=V.modele&&V.modele.hiver;if(m)for(const k of m)k.visible=GOMMES[k.sorte].etat(VOITURES.indexOf(V))===2}
 const SALE={value:0},TERRE_C={value:lin('#7d5c3c')};let couleurSale=lin('#7d5c3c');
 function salissable(p){const m=new T.MeshPhysicalMaterial(p);m.onBeforeCompile=q=>{q.uniforms.sale=SALE;q.uniforms.terreC=TERRE_C;q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLieu;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLieu=position;');
@@ -1832,6 +1832,7 @@ const borne=(q,a,b)=>Math.max(a,Math.min(b,q)),ecartAngle=a=>Math.atan2(Math.sin
 // gomme et trace : sur le dur un pneu froid ou surchauffé tient moins ; sur sol meuble, les ornières balayées accrochent mieux que les bords
 function etatPneu(n,q){const c=chaleur[n];if(!q.meuble)return .975+.04*Math.min(1,c/.7)-.08*borne((c-1.35)/1.2,0,1);if(latRoue[n]>L+1)return 1;const d=(latRoue[n]-3.1)/1.15;return .975+.055*Math.exp(-d*d)}
 // hauteur du sol et surface sous un point, projeté sur l'axe de la piste
+const DETENTE=.035;let atterri=0;
 const RELEVE={h:0,lat:0,surf:'asphalte'};
 function relever(px,pz){let b=idx,m=1e9;for(let n=-7;n<=7;n++){const i=(idx+n+N)%N,d=(pts[i].x-px)**2+(pts[i].z-pz)**2;if(d<m){m=d;b=i}}
 if(m>(L-1)**2){const q=plusProche(px,pz);if(q.i>=0&&q.d*q.d<m){b=q.i;m=q.d*q.d}}
@@ -1855,8 +1856,9 @@ function simuler(h,gaz,fr,volant,main){const F=V.forme,Tn=REG,cg=Tn.cg,a=F.ess[0
 const ks=47*Tn.raide,cs=4.6*Math.sqrt(Tn.raide),plats=[PESANTEUR/2*b/(a+b)/ks,PESANTEUR/2*a/(a+b)/ks],barre=Tn.avant<.3?[.34,.08]:[.24,.16];let somme=0,mTang=0,mRoul=0;
 for(let n=0;n<4;n++){placerRoue(n,F);const r=relever(roueX[n],roueZ[n]),zi=F.ess[n>>1],xi=(n%2?-1:1)*(F.l-.1),vs=borne((r.h-solRoue[n])/h,-7,7);solRoue[n]=r.h;surfRoue[n]=r.surf;latRoue[n]=r.lat;const plat=plats[n>>1];
 // amortisseur souple à l'écrasement, ferme à la détente ; barres antiroulis entre les deux roues d'un essieu
-const e=r.h-(corpsY+(zi-cg)*tang+xi*roul)+plat,ve=vs-(corpsV+(zi-cg)*tangV+xi*roulV);let f=e>0?ks*e+cs*ve*(ve>0?.8:1.22):0;if(e>0)f+=barre[n>>1]*ks*borne(solRoue[n]-solRoue[n^1]-2*xi*roul,-.12,.12);if(e>plat+.1)f+=(e-plat-.1)*ks*5;f=borne(f,0,PESANTEUR*1.6);appuis[n]=f;somme+=f;mTang+=f*(zi-cg);mRoul+=f*xi}
-enAir=somme<.5?enAir+h:0;corpsV+=(somme-PESANTEUR)*h;axL+=(ax-axL)*Math.min(1,h*9);tangV+=(mTang+axL*Tn.h*1.7)/1.5*h;roulV+=(mRoul+ay*Tn.h*1.1)/.55*h;if(enAir){tangV+=(gaz*.55-fr*1.5-.12)*Math.min(1,av/18)*h;tangV*=1-.8*h;roulV*=1-1.5*h}
+const e=r.h-(corpsY+(zi-cg)*tang+xi*roul)+plat,ve=vs-(corpsV+(zi-cg)*tangV+xi*roulV);// en fin de détente le ressort pousse de moins en moins : la roue suit le sol encore quelques centimètres avant de décoller ; en fond de course, une butée de plus en plus ferme
+let f=0;if(e>-DETENTE){const p=Math.min(1,(e+DETENTE)/(2*DETENTE));f=(e>DETENTE?ks*e:ks*(e+DETENTE)**2/(4*DETENTE))+cs*ve*(ve>0?.8:1.22)*p+barre[n>>1]*ks*borne(solRoue[n]-solRoue[n^1]-2*xi*roul,-.12,.12)*p;const but=e-plat-.09;if(but>0)f+=ks*(3.5*but+26*but*but)+(ve<0?cs*ve*.5:0);f=borne(f,0,PESANTEUR*1.9)}appuis[n]=f;somme+=f;mTang+=f*(zi-cg);mRoul+=f*xi}
+if(somme<.5)enAir+=h;else{if(enAir>.16)atterri=Math.min(1,.25+enAir*.7+Math.max(0,-corpsV)*.1);enAir=0}corpsV+=(somme-PESANTEUR)*h;axL+=(ax-axL)*Math.min(1,h*9);tangV+=(mTang+axL*Tn.h*1.7)/1.5*h;roulV+=(mRoul+ay*Tn.h*1.1)/.55*h;if(enAir){tangV+=(gaz*.55-fr*1.5-.12)*Math.min(1,av/18)*h;tangV*=1-.8*h;roulV*=1-1.5*h}
 corpsY+=corpsV*h;tang+=tangV*h;roul+=roulV*h;const plancher=(solRoue[0]+solRoue[1]+solRoue[2]+solRoue[3])/4-.2;if(corpsY<plancher){if(corpsV<-2.5)chocCam=Math.min(1,-corpsV/8);corpsY=plancher;corpsV=Math.max(0,corpsV)}
 tang=borne(tang,-.5,.5);roul=borne(roul,-.4,.4);
 // ── adhérence par roue : une roue très chargée gagne moins qu'elle ne devrait, l'appui aérodynamique plaque à haute vitesse
@@ -1956,7 +1958,8 @@ function commandes(){let gaz=k.a?1:borne(k.p||0,0,1),fr=k.f?1:borne(-(k.p||0),0,
 if(A.frein&&vx>8){const l=vmaxi[(idx+4)%N]*REG.allure*Math.sqrt(accroche(REG,sur[(idx+4)%N]));if(vx>l+.8){fr=Math.max(fr,Math.min(1,(vx-l)/4+.35));gaz=0}}
 const axe=k.x||0;return[gaz,fr,(k.g?1:0)-(k.d?1:0)-Math.sign(axe)*Math.pow(Math.abs(axe),1.35),!!(k.m||k.mt)]}
 // poussière, projections, eau et traces, une fois par image
-function effets(dt){const F=V.forme,s=Math.sin(cap),c=Math.cos(cap),av=Math.abs(v);for(let n=0;n<4;n++){const sf=PNEU[surfRoue[n]],ar=n>1,gl=Math.min(2,Math.abs(derapage[n])),spin=Math.min(1,patineR[n]*2),main=ar&&(k.m||k.mt)&&av>3,contact=appuis[n]>.6;
+function effets(dt){const F=V.forme,s=Math.sin(cap),c=Math.cos(cap),av=Math.abs(v);
+if(atterri){chocCam=Math.max(chocCam,atterri*.55);for(let n=0;n<4;n++){const q=PNEU[surfRoue[n]];for(let i=0;i<(q.meuble?5:2);i++)souffler(roueX[n],solRoue[n]+.12,roueZ[n],(s*vx+c*vl)*.4+hasard(-2.2,2.2),hasard(.3,1.5)*atterri+.2,(c*vx-s*vl)*.4+hasard(-2.2,2.2),q.meuble?q.poudre:'#c9c6bf',hasard(.5,.9),hasard(.6,1.1),(q.meuble?.5:.2)*atterri+.05)}atterri=0}for(let n=0;n<4;n++){const sf=PNEU[surfRoue[n]],ar=n>1,gl=Math.min(2,Math.abs(derapage[n])),spin=Math.min(1,patineR[n]*2),main=ar&&(k.m||k.mt)&&av>3,contact=appuis[n]>.6;
 const f=contact&&av>2.5?(sf.meuble?Math.min(.75,.16+gl*.22+spin*.5+(main?.4:0)):Math.min(.9,Math.max(0,gl-1.15)*.9+(spin>.25?spin*.7:0)+(main?.75:0)+(freine&&av>8&&k.f?.12:0))):0;
 tracer(n,roueX[n],solRoue[n],roueZ[n],c,-s,f,sf.meuble);if(!contact)continue;const wx=roueX[n]-s*.3,wz=roueZ[n]-c*.3,y=solRoue[n]+.18,bx=(s*vx+c*vl),bz=(c*vx-s*vl);
 if(sf.meuble&&av>5){const force=Math.min(1,av/28+gl*.3+spin*.6);if(Math.random()<dt*(ar?46:12)*force)souffler(wx,y,wz,bx*.28+hasard(-1.2,1.2),hasard(.5,1.7)*force+.3,bz*.28+hasard(-1.2,1.2),sf.poudre,hasard(.55,1),surfRoue[n]==='boue'?.6:hasard(.8,1.5),surfRoue[n]==='boue'?.35:.34*force+.08);
@@ -1967,15 +1970,30 @@ envoyerTraces();animerGrains(dt)}
 let pleinAvant=false,rapportAvant=0;
 // caméra : ressorts sur la position, regard vers la trajectoire réelle quand la voiture glisse
 let camCap=null,camY=0,camR=0,fov=60,secX=0,secY=0,solCam=0,incl=0;
-function poserVoiture(){const F=V.forme;DISQUES[0].material.opacity=borne((Math.abs(vx)-9)/16,0,.88);auto.position.set(x,corpsY,z);auto.rotation.set(0,cap,0);caisse.rotation.set(-tang*1.1,0,roul*1.4);// mouvement de caisse un peu accentué pour rester lisible sur un petit écran
-for(let n=0;n<4;n++){const r=roues[n],xi=(n%2?-1:1)*(F.l-.1),zi=F.ess[n>>1],c=zi*tang+xi*roul;r.position.set(xi,F.r+borne(solRoue[n]-corpsY,c-.13,c+.11),zi);r.rotation.set(tourne[n]/F.r%(Math.PI*2),n<2?braquage:0,0)}
+// ex : course de chaque roue (d, mètres sous la position de repos) et sa vitesse (v). Au sol, la roue suit le terrain ; en l'air, elle descend sous son poids jusqu'à la butée et y rebondit un peu
+const PV=new T.Vector3(),QV=new T.Quaternion(),QW=new T.Quaternion(),EV=new T.Euler(0,0,0,'YXZ'),AXZ=new T.Vector3(0,0,1),COURSE=.13,HAUTC=.12;let dtVue=0;const courses=[0,1,2,3].map(()=>({d:0,v:0}));
+const pencher=(q,k,m)=>q+borne(q*k,-m,m);
+function poserRoue(roue,corps,q,xi,zi,F,ecart,dt,tour,braq){const m=corps.matrix.elements,cible=(F.r+ecart-m[13]-m[1]*xi-m[9]*zi)/m[5]-F.r;
+if(!dt||cible>=q.d&&cible>-COURSE){q.d=borne(cible,-COURSE,HAUTC);q.v=0}else{q.v-=48*dt;q.d+=q.v*dt;if(q.d<=cible){q.d=cible;q.v=0}if(q.d<-COURSE){q.d=-COURSE;q.v=q.v<-.5?-q.v*.25:0}}
+roue.position.copy(PV.set(xi,F.r+q.d,zi).applyMatrix4(corps.matrix));
+// au sol le pneu reste presque à plat ; en l'air il suit entièrement l'inclinaison de la caisse
+roue.quaternion.copy(QV.setFromAxisAngle(AXZ,corps.rotation.z*(.4+.6*borne((-q.d-.06)/.07,0,1)))).multiply(QW.setFromEuler(EV.set(tour,braq,0)))}
+// bras et amortisseurs, visibles dans le passage de roue quand la suspension se détend
+const TRINGLES=(()=>{const g=new T.CylinderGeometry(1,1,1,8),im=new T.InstancedMesh(g,new T.MeshLambertMaterial(),12);im.frustumCulled=false;im.material.linaire=true;const c=new T.Color();for(let n=0;n<12;n++)im.setColorAt(n,c.set(n<4?'#3a3d40':n<8?'#8d763a':'#6f7478').convertSRGBToLinear());
+const m=new T.Object3D(),a=new T.Vector3(),b=new T.Vector3(),h=new T.Vector3(0,1,0);im.tendre=(i,x0,y0,z0,x1,y1,z1,ep)=>{a.set(x0,y0,z0);b.set(x1,y1,z1);m.position.copy(a).add(b).multiplyScalar(.5);b.sub(a);const l=b.length();m.quaternion.setFromUnitVectors(h,b.divideScalar(l));m.scale.set(ep,l,ep);m.updateMatrix();im.setMatrixAt(i,m.matrix)};return im})();
+function tendreBras(F){for(let n=0;n<4;n++){const s=n%2?-1:1,z=F.ess[n>>1],y=F.r+courses[n].d,X=F.l-.21;TRINGLES.tendre(n,s*(F.l-.55),F.r-.02,z,s*X,y-.05,z,.03);TRINGLES.tendre(n+4,s*(F.l-.37),F.r+F.ar-.08,z-.05,s*(X-.07),y,z-.05,.042);TRINGLES.tendre(n+8,s*(F.l-.37),F.r+F.ar-.04,z-.05,s*(X-.07),y-.04,z-.05,.018)}TRINGLES.instanceMatrix.needsUpdate=true}
+function poserVoiture(){const F=V.forme;DISQUES[0].material.opacity=borne((Math.abs(vx)-9)/16,0,.88);auto.position.set(x,corpsY,z);auto.rotation.set(0,cap,0);// mouvement de caisse un peu accentué pour rester lisible sur un petit écran, sans jamais dépasser quelques degrés de plus que la réalité
+caisse.rotation.set(-pencher(tang,.1,.015),0,pencher(roul,.4,.03));caisse.position.y=-REG.cg*tang;caisse.updateMatrix();
+for(let n=0;n<4;n++)poserRoue(roues[n],caisse,courses[n],(n%2?-1:1)*(F.l-.1),F.ess[n>>1],F,solRoue[n]-corpsY,dtVue,tourne[n]/F.r%(Math.PI*2),n<2?braquage:0);tendreBras(F);
+// l'ombre de contact s'efface quand la voiture quitte le sol
+ombreSol.material.opacity=borne(1-(corpsY-(solRoue[0]+solRoue[1]+solRoue[2]+solRoue[3])/4-.05)*1.7,.15,1);
 ombreSol.position.set(x,(solRoue[0]+solRoue[1]+solRoue[2]+solRoue[3])/4+.03,z);ombreSol.rotation.set(-Math.PI/2+Math.atan(-((solRoue[0]+solRoue[1])-(solRoue[2]+solRoue[3]))/2/(F.ess[0]-F.ess[1])),cap,0);
 FEU.emissiveIntensity=freine?1.5:.3;RECUL.emissiveIntensity=vx<-.3?2:0;PHARE.emissiveIntensity=AMB.pluie||AMB.nuit?2.2:AMB===AMBIANCES[2]?1.6:.6;eclairer()}
 function prechauffer(){const caches=[];S.traverse(o=>{if(o.isMesh||o.isLine||o.isPoints||o.isSprite){caches.push([o,o.visible,o.frustumCulled]);o.visible=true;o.frustumCulled=false}});R.compile(S,cam);R.render(S,cam);{const gl=R.getContext();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))}if(RENDU&&RICHE){RENDU.verifier();RENDU.chauffer()}for(const[o,v,f]of caches){o.visible=v;o.frustumCulled=f}}
 function rendre(){cam.updateMatrixWorld();dome.position.copy(cam.position);pluie.material.uniforms.c.value.copy(cam.position);pluie.material.uniforms.vent.value.set(Math.sin(cap)*vx,0,Math.cos(cap)*vx).multiplyScalar(.7);fumeeU.ech.value=c.height*.5/Math.tan(cam.fov*Math.PI/360);
 fumeeU.uSolV.value.copy(AIR.uSoleil.value).transformDirection(cam.matrixWorldInverse);fumeeU.uAv.value=AIR.uHalo.value*Math.max(0,-fumeeU.uSolV.value.z)**3;
 if(image++%8===0)trierZones(cam.position.x,cam.position.z);MIROIR.rendre();if(RENDU&&RENDU.ok&&RICHE&&A.belles&&niveau<2)RENDU.peindre(actif&&vx>9?Math.min(1,(vx-9)/26)*Math.min(vx,60)*.0004:0);else R.render(S,cam)}
-function vue(dt=0){poserVoiture();const neuf=camCap===null,ok=q=>1-Math.exp(-q*dt),vise=vx>2?cap+borne(ecartAngle(capm-cap),-.7,.7)*.72:cap;
+function vue(dt=0){dtVue=dt;poserVoiture();const neuf=camCap===null,ok=q=>1-Math.exp(-q*dt),vise=vx>2?cap+borne(ecartAngle(capm-cap),-.7,.7)*.72:cap;
 if(neuf){camCap=vise;camY=corpsY;camR=6;fov=62}{const t=tan(idx),pr=(t.x*Math.sin(cap)+t.z*Math.cos(cap))*t.y;if(neuf)pteL=pr*2.4;pteL+=(pr*2.4-pteL)*ok(2.2);camCap+=ecartAngle(vise-camCap)*ok(6);const suivi=corpsY+vx*pr*.14;camY+=((horsRoute?corpsY:suivi)-camY)*ok(horsRoute?5:7)}
 const h0=A.haute,recul=(h0?7.2:6)+borne(ax*-.0,-.5,.5)+Math.min(1,Math.abs(vx)/50)*.5;camR+=(recul+borne(axL,-20,14)*.025-camR)*ok(3);
 const s=Math.sin(camCap),co=Math.cos(camCap),haut=h0?3.7:2.35,cx=x-s*camR,cz=z-co*camR;const p=pteL/2.4;
@@ -1985,7 +2003,7 @@ fov+=((h0?66:60)+Math.min(1,Math.abs(vx)/55)*17-fov)*ok(4);cam.fov=fov;cam.updat
 placerSoleil(x+s*20,corpsY,z+co*20);rendre();carte()}
 // vitrine du menu : la caméra tourne lentement autour de la voiture, sur le tracé choisi
 let angleV=.75;
-function vitrine(dt){angleV+=dt*.16;temps_u.value+=dt;AIR.uHeure.value=temps_u.value;poserVoiture();animerGrains(dt);const a=cap+angleV,w=c.clientWidth,h=c.clientHeight;cam.fov=38;cam.updateProjectionMatrix();cam.position.set(x+Math.sin(a)*7.4,corpsY+1.75,z+Math.cos(a)*7.4);cam.lookAt(x,corpsY+.72,z);
+function vitrine(dt){angleV+=dt*.16;temps_u.value+=dt;AIR.uHeure.value=temps_u.value;dtVue=dt;poserVoiture();animerGrains(dt);const a=cap+angleV,w=c.clientWidth,h=c.clientHeight;cam.fov=38;cam.updateProjectionMatrix();cam.position.set(x+Math.sin(a)*7.4,corpsY+1.75,z+Math.cos(a)*7.4);cam.lookAt(x,corpsY+.72,z);
 cam.setViewOffset(w,h,-w*.17,h*.06,w,h);placerSoleil(x,corpsY,z);rendre();cam.clearViewOffset()}
 const netMax=Math.min(devicePixelRatio,2),netMin=Math.min(devicePixelRatio,1.5);let dimW=0,dimH=0,dimQ=0;
 // ne touche à l'image que si sa taille change vraiment : la redimensionner l'efface
@@ -2059,8 +2077,8 @@ function creerRival(i,n){const v=VOITURES[i],m=modeleDe(v),F=v.forme,g=new T.Gro
 g.rotation.order=caisseR.rotation.order='YXZ';g.add(caisseR);const unis=[];for(const q of m.caisse){const k=q.material;if(k.map||k.transparent||k===FEU||k===PHARE||k===RECUL){const e=new T.Mesh(q.geometry,k===FEU?feu:k);e.castShadow=q.castShadow;caisseR.add(e)}else unis.push(teindre(q.geometry,k.color))}
 {const e=new T.Mesh(unir(unis),PEINT);e.castShadow=true;caisseR.add(e)}
 const cotes=[0,1].map(q=>{const l=[];m.roues[q].traverse(k=>{if(k.isMesh&&k.sorte===undefined)l.push(teindre(k.geometry,k.material.color))});return unir(l)}),rouesR=[0,1,2,3].map(q=>{const e=new T.Mesh(cotes[q%2],PEINT);e.rotation.order='YXZ';g.add(e);return e});
-const ombre=ombreSol.clone();marquer(g);S.add(g,ombre);return{i,v,F,g,caisseR,rouesR,ombre,feu,propres,n,reg:{...TRAINS[i],max:v.max0},sols:[0,0,0,0]}}
-function retirerRival(r){S.remove(r.g,r.ombre);for(const q of r.propres)q.dispose();r.feu.dispose()}
+const ombre=ombreSol.clone();ombre.material=ombreSol.material.clone();ombre.material.opacity=1;marquer(g);S.add(g,ombre);return{i,v,F,g,caisseR,rouesR,ombre,feu,propres,n,reg:{...TRAINS[i],max:v.max0},sols:[0,0,0,0],courses:[0,1,2,3].map(()=>({d:0,v:0}))}}
+function retirerRival(r){S.remove(r.g,r.ombre);for(const q of r.propres)q.dispose();r.feu.dispose();r.ombre.material.dispose()}
 // renvoie vrai si de nouvelles voitures viennent d'entrer dans la scène
 function equiperCourse(){const l=enCourse?PELOTON.filter(i=>i!==choixV).slice(0,NIVEAUX.length):[];if(l.join()===rivaux.map(r=>r.i).join())return false;const avant=rivaux;rivaux=l.map((i,n)=>{const r=avant.find(r=>r.i===i);if(r)r.n=n;return r||creerRival(i,n)});for(const r of avant)if(!rivaux.includes(r))retirerRival(r);return l.length>0}
 // grille en quinconce derrière la ligne, le joueur en dernier
@@ -2083,8 +2101,8 @@ function poserRival(r,dt){const q=mod(r.p),i=Math.floor(q),f=q-i,j=(i+1)%N,F=r.F
 const sol0=PNEU[sur[i]],k=ecartAngle(P.an[(i+4)%N]-P.an[(i+N-4)%N])/(8*P.pas),al=r.vs*r.vs*k,ok=dt?Math.min(1,dt*7):1,derive=borne(al/(sol0.mu*17),-1,1)*sol0.pic*.75;r.der=(r.der||0)+(derive-(r.der||0))*ok;r.a=P.an[i]+ecartAngle(P.an[j]-P.an[i])*f+Math.atan2(r.vl,Math.max(r.vs,6))+r.der+r.tete;
 const s=Math.sin(r.a),c=Math.cos(r.a),garde=idx;idx=i;for(let n=0;n<4;n++){const zi=F.ess[n>>1],xi=(n%2?-1:1)*(F.l-.1);r.sols[n]=relever(r.x+s*zi+c*xi,r.z+c*zi-s*xi).h}idx=garde;
 const h=r.sols,y=(h[0]+h[1]+h[2]+h[3])/4,emp=F.ess[0]-F.ess[1],pt=(h[0]+h[1]-h[2]-h[3])/2/emp,pr=(h[0]+h[2]-h[1]-h[3])/4/(F.l-.1);r.y=r.y===null?y:r.y+(y-r.y)*(dt?Math.min(1,dt*16):1);r.tang+=(pt+r.acc*.0024-r.tang)*(dt?Math.min(1,dt*9):1);r.pench+=(pr+al*.0026-r.pench)*(dt?Math.min(1,dt*8):1);
-r.g.position.set(r.x,r.y,r.z);r.g.rotation.y=r.a;r.caisseR.rotation.set(-r.tang*1.1,0,r.pench*1.4);const braq=borne(k*emp*1.3-r.der,-.5,.5);
-for(let n=0;n<4;n++){const e=r.rouesR[n],xi=(n%2?-1:1)*(F.l-.1),zi=F.ess[n>>1];e.position.set(xi,F.r+borne(h[n]-r.y,-.16,.16),zi);e.rotation.set(r.roule/F.r%(Math.PI*2),n<2?braq:0,0)}
+r.g.position.set(r.x,r.y,r.z);r.g.rotation.y=r.a;r.caisseR.rotation.set(-pencher(r.tang,.1,.015),0,pencher(r.pench,.4,.03));r.caisseR.updateMatrix();const braq=borne(k*emp*1.3-r.der,-.5,.5);
+for(let n=0;n<4;n++){const e=r.rouesR[n],xi=(n%2?-1:1)*(F.l-.1),zi=F.ess[n>>1];poserRoue(e,r.caisseR,r.courses[n],xi,zi,F,h[n]-r.y,dt,r.roule/F.r%(Math.PI*2),n<2?braq:0)}
 r.ombre.position.set(r.x,y+.03,r.z);r.ombre.rotation.set(-Math.PI/2-Math.atan(pt),r.a,0);r.feu.emissiveIntensity=r.acc<-4?1.5:.3;
 if(dt&&sol0.meuble&&r.vs>6&&Math.random()<dt*16&&Math.hypot(r.x-x,r.z-z)<90)souffler(r.x-s*1.6+c*hasard(-.7,.7),y+.2,r.z-c*1.6-s*hasard(-.7,.7),s*r.vs*.25+hasard(-1,1),hasard(.5,1.6),c*r.vs*.25+hasard(-1,1),sol0.poudre,hasard(.6,1),1.1,.3)}
 // contact : chaque voiture vaut deux disques ; l'élan se partage entre les deux
@@ -2161,7 +2179,7 @@ const g=$('go'),p=PRIX_AUTO[choixV],m=p-solde(),du=!possede(choixV);g.classList.
 function nommerVoiture(){$('s-voitures').innerHTML='<img id="mini-v" alt=""><span>'+V.nom+'<small>'+((g=>!possede(choixV)?'À acheter':g?g.nom+' montés':V.court)(GOMMES.find(g=>g.etat(choixV)===2)))+'</small></span>';montrer()}
 function choisir(t,v){const nouveau=t!==choixT||!pts;choixT=t;choixV=v;V=VOITURES[v];regler();
 if(nouveau){ambiancer(t);construire(TRACES[t]);adoucir();fusion();lineariser();decouper();OCCLUSION();ranger();ek=88/Math.max(...pts.map(p=>Math.max(Math.abs(p.x),Math.abs(p.z))))}
-habiller();{const b=!!A.belles;if(soleil.castShadow!==b){soleil.castShadow=b;S.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}if(ligneM)ligneM.visible=A.ligne;const arrivants=equiperCourse();depart();lire();if(nouveau||arrivants){poserVoiture();placerSoleil(x,corpsY,z);prechauffer()}vitrine(0);image=0;
+habiller();{const b=!!A.belles;if(soleil.castShadow!==b){soleil.castShadow=b;S.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}if(ligneM)ligneM.visible=A.ligne;const arrivants=equiperCourse();depart();lire();if(nouveau||arrivants){dtVue=0;poserVoiture();placerSoleil(x,corpsY,z);prechauffer()}vitrine(0);image=0;
 for(const[id,n]of[['traces',t],['voitures',v]])[...$(id==='traces'?'t-cartes':'v-cartes').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===n));montrerEtape(TRACES[t].etape||0);
 $('bilan').hidden=$('gain').hidden=true;afficherSolde();$('titre').textContent='Rallye Express';$('go').textContent='Démarrer';const km=(pts.reduce((l,p,i)=>l+p.distanceTo(pts[(i+1)%N]),0)/1000).toFixed(1).replace('.',',');
 $('s-traces').innerHTML=apercuTrace(TRACES[t])+'<span>'+TRACES[t].nom+'<small>Étape '+((TRACES[t].etape||0)+1)+' · '+km+' km</small></span>';
