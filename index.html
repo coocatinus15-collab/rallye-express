@@ -92,6 +92,11 @@ polygon{fill:none;stroke:currentColor;stroke-width:20;stroke-linejoin:round}circ
 .stats{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;font-size:.95rem}.stats i{height:7px;background:#16191d2b;display:block}.stats i::before{content:"";display:block;height:100%;width:var(--n);background:var(--rouge)}[aria-pressed=true] .stats i{background:#ffffff38}
 #reglages{width:min(66%,600px);display:grid;grid-template-columns:1fr 1fr;padding:4px 16px}#reglages .choix{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;font-size:1.1rem;text-align:left}#reglages .choix:nth-child(odd){margin-right:18px}
 #reglages .choix::after{content:"";flex:none;width:40px;height:22px;border-radius:11px;background:radial-gradient(circle at 11px 50%,#fff 7.5px,#0000 8.5px) #9a9da1}#reglages .choix[aria-pressed=true]::after{background:radial-gradient(circle at 29px 50%,#fff 7.5px,#0000 8.5px) var(--rouge)}
+#progres{grid-column:1/-1;order:-1;display:flex;gap:8px;padding:8px 0 6px}#progres button{flex:1;min-height:44px;padding:6px 10px;font-size:1.1rem;font-weight:700;line-height:1.1;color:var(--encre);background:#e4dfd3}
+#transfert{position:absolute;inset:0;z-index:4;display:grid;justify-items:center;align-items:start;padding-top:max(10px,var(--haut,0px));background:#0d1116b3;color:#16191d;touch-action:auto}#transfert[hidden]{display:none}#transfert>div{background:#f6f4ef;width:min(520px,86%)}
+#transfert p{margin:0;padding:14px 20px 0;font-size:1.5rem;font-weight:800;font-style:italic;line-height:1.1}#transfert small{display:block;padding:4px 20px 10px;font-size:1.05rem;line-height:1.25;color:#4b5058;white-space:pre-line}
+#transfert textarea{display:block;box-sizing:border-box;width:calc(100% - 40px);height:64px;margin:0 20px 12px;padding:8px 10px;border:1px solid #9a9da1;border-radius:0;background:#fff;color:#16191d;font:16px/1.25 ui-monospace,Menlo,monospace;resize:none;word-break:break-all;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;touch-action:auto}#transfert textarea[hidden]{display:none}
+#transfert .choix{display:flex}#transfert .choix button{flex:1;height:52px;font-size:1.15rem;font-weight:700;color:#16191d;background:#e4dfd3}#transfert #x-ok{color:#fff;background:#d3271b}
 #menu #note{grid-column:1/-1;margin:0 0 6px;font-size:1rem}#note:empty{display:none}
 #classement{width:min(66%,520px);padding:8px 16px;font-size:1.1rem}#classement div{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px solid #16191d24}#classement div:last-child{border:0}#classement b{font-variant-numeric:tabular-nums}
 /* médailles */
@@ -142,6 +147,7 @@ polygon{fill:none;stroke:currentColor;stroke-width:20;stroke-linejoin:round}circ
 <div id="temps"><div><span id="p-tour">Tour 1/3</span><strong id="p-actuel">0:00.0</strong></div><dl><div><dt id="p-lib">Meilleur</dt><dd id="p-meilleur">–</dd></div><div><dt>Course</dt><dd id="p-course">0:00.0</dd></div><div id="p-but"><i></i><dt>Or</dt><dd></dd></div></dl></div>
 <div id="annonce" role="status"></div>
 <button id="retour" aria-label="Retour au menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-6h4v6"/></svg></button>
+<div id="transfert" role="dialog" aria-modal="true" aria-labelledby="x-titre" hidden><div><p id="x-titre"></p><small id="x-note" role="status"></small><textarea id="x-code" aria-label="Code de sauvegarde" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><div class="choix"><button id="x-non">Fermer</button><button id="x-ok"></button></div></div></div>
 <div id="quitter" role="dialog" aria-modal="true" aria-labelledby="q-titre" hidden><div><p id="q-titre">Quitter la course ?</p><small id="q-note">Le chrono en cours sera perdu.</small><div class="choix"><button id="non">Continuer</button><button id="oui">Quitter</button></div></div></div>
 <div id="attente" hidden><b>Préparation du tracé</b></div>
 <div id="menu"><div class="marque"><h1 id="titre">Rallye Express</h1><div id="bilan" hidden></div><p id="info">Préparation du tracé…</p></div>
@@ -1882,6 +1888,31 @@ for(const id of TIROIRS)$('s-'+id).onclick=()=>{if(id==='garage')dessinerGarage(
 onresize=taille;taille();choisir(0,0);ouvrirMenu();{const l=primesEtapes();if(l.length)verser(l)}
 for(const[cle2,nom]of[['dir','Aide à la direction'],['frein','Freinage automatique'],['stab','Contrôle d’adhérence'],['ligne','Ligne de trajectoire'],['secousses','Secousses caméra'],['fps','Compteur FPS'],['belles','Graphismes élevés'],['haute','Caméra haute'],['vibre','Vibrations'],['libre','Étapes débloquées']]){const b=document.createElement('button');b.className='choix';
 const maj=()=>{b.textContent=nom;b.setAttribute('aria-pressed',A[cle2])};b.onclick=()=>{A[cle2]=!A[cle2];if(cle2==='belles'){niveau=0;qualite=A.belles?netMax:netMin;noter();taille()}try{localStorage.setItem('r3d-aides',JSON.stringify(A))}catch(e){}maj();choisir(choixT,choixV);$('note').textContent='';if(cle2==='vibre'&&A.vibre)$('note').textContent=navigator.vibrate&&navigator.vibrate(150)?'Vibration envoyée. Si tu n’as rien senti, ton navigateur la bloque.':'Ce navigateur ne permet pas de faire vibrer le téléphone.'};maj();$('reglages').appendChild(b)}
+// ── sauvegarde et restauration de la progression par un code à copier
+const TEMPS_CLE=/^(r3d2?)-(.+)-(\d+(?:-aide)?(?:-tour)?)$/,CLES_PROGRES=['r3d-atelier','r3d-aides','r3d-difficulte'];
+const empreinte=t=>{let h=2166136261;for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619);return(h>>>0).toString(36).padStart(7,'0')};
+const resume=()=>[solde(),caisseP.autos.filter(a=>a>0).length,TRACES.filter((_,t)=>rangAcquis(t)>=0).length];
+const enMots=q=>q[0].toLocaleString('fr-FR')+' pièces, '+q[1]+' voitures, '+q[2]+(q[2]>1?' médailles':' médaille');
+const clesProgres=()=>Object.keys(localStorage).filter(c=>CLES_PROGRES.includes(c)||TEMPS_CLE.test(c));
+function coderProgres(){const d={q:resume(),c:{},t:{}};for(const c of clesProgres()){const v=localStorage.getItem(c),m=c.match(TEMPS_CLE);if(m)((d.t[m[1]]||={})[m[2]]||={})[m[3]]=v;else d.c[c]=v}
+let b='';for(const o of new TextEncoder().encode(JSON.stringify(d)))b+=String.fromCharCode(o);b=btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');return'RX1.'+b+'.'+empreinte(b)}
+function lireCode(t){const m=t.replace(/\s+/g,'').match(/RX1\.([\w-]+)\.([0-9a-z]{7})/);if(!m||empreinte(m[1])!==m[2])return null;
+try{const d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),o=>o.charCodeAt(0)))),l={};for(const c of CLES_PROGRES)if(typeof d.c[c]==='string')l[c]=d.c[c];for(const p in d.t)for(const n in d.t[p])for(const f in d.t[p][n]){const c=p+'-'+n+'-'+f;if(TEMPS_CLE.test(c)&&+d.t[p][n][f]>0)l[c]=String(d.t[p][n][f])}
+return{l,q:[0,1,2].map(i=>entier(d.q[i],1e9))}}catch(e){return null}}
+function remplacer(l){const avant={};for(const c of clesProgres())avant[c]=localStorage.getItem(c);const poser=o=>{clesProgres().forEach(c=>localStorage.removeItem(c));for(const c in o)localStorage.setItem(c,o[c])};try{poser(l);return true}catch(e){try{poser(avant)}catch(f){}return false}}
+function fenetre(titre,note,ok,action){$('x-titre').textContent=titre;$('x-note').textContent=note;$('x-ok').textContent=ok;$('x-ok').onclick=action;$('transfert').hidden=false}
+const fermerTransfert=()=>{$('x-code').blur();$('transfert').hidden=true};
+function sauvegarder(){let c;try{c=coderProgres()}catch(e){$('note').textContent='La progression n’est pas accessible sur ce navigateur.';return}
+const z=$('x-code');z.hidden=false;z.readOnly=true;z.value=c;$('x-non').textContent='Fermer';
+fenetre('Sauvegarder ma progression',enMots(resume())+'.\nCopie ce code, puis colle-le dans l’app Notes pour le garder.','Copier le code',async()=>{let fait=false;try{await navigator.clipboard.writeText(c);fait=true}catch(e){z.focus();z.setSelectionRange(0,c.length);try{fait=document.execCommand('copy')}catch(f){}}
+$('x-note').textContent=fait?'Code copié. Colle-le maintenant dans l’app Notes.\nVérifie qu’il y est bien avant de supprimer le jeu.':'La copie est bloquée. Appuie longuement sur le code, puis Tout sélectionner et Copier.';if(fait)$('x-ok').textContent='Copier à nouveau'})}
+function restaurer(){const z=$('x-code');z.hidden=false;z.readOnly=false;z.value='';$('x-non').textContent='Annuler';
+const verifier=()=>{const d=lireCode(z.value);if(!d){$('x-note').textContent=z.value.trim()?'Ce code est incomplet ou incorrect. Copie-le en entier, de « RX1 » jusqu’à la fin.':'Colle d’abord ton code dans la case.';return}
+z.blur();z.hidden=true;fenetre('Remplacer la progression ?','Dans le code : '+enMots(d.q)+'.\nActuellement : '+enMots(resume())+'.\nLa progression actuelle sera remplacée.','Remplacer',()=>{if(remplacer(d.l))location.reload();else $('x-note').textContent='La restauration a échoué. Ta progression actuelle est conservée.'})};
+fenetre('Restaurer ma progression','Colle ici le code gardé dans l’app Notes.','Coller le code',async()=>{if(z.value.trim())return verifier();try{z.value=await navigator.clipboard.readText()}catch(e){}if(z.value.trim())verifier();else{$('x-note').textContent='Appuie longuement dans la case, puis Coller.';z.focus()}});
+z.oninput=()=>{$('x-ok').textContent=z.value.trim()?'Vérifier':'Coller le code'}}
+$('x-non').onclick=fermerTransfert;$('transfert').onkeydown=e=>{if(e.code==='Escape')fermerTransfert()};
+{const d=document.createElement('div');d.id='progres';for(const[nom,f]of[['Sauvegarder ma progression',sauvegarder],['Restaurer',restaurer]]){const b=document.createElement('button');b.textContent=nom;b.onclick=f;d.appendChild(b)}$('reglages').appendChild(d)}
 {const n=document.createElement('p');n.id='note';n.setAttribute('role','status');$('reglages').appendChild(n)}
 const mini=new T.WebGLRenderer({alpha:true,antialias:true}),salon=new T.Scene(),oeil=new T.PerspectiveCamera(24,168/104,.1,50);
 mini.setSize(336,208,false);mini.outputEncoding=T.sRGBEncoding;mini.toneMapping=T.ACESFilmicToneMapping;salon.environment=new T.PMREMGenerator(mini).fromScene(sceneReflet,.01).texture;oeil.position.set(0,2.4,7.6);oeil.lookAt(0,.75,0);
