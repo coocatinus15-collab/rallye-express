@@ -1,0 +1,23 @@
+RALLYE EXPRESS : version installable
+
+Jouer sur ordinateur
+  Double-cliquez sur index.html. Aucune connexion n'est nécessaire.
+
+Installer sur un téléphone
+  1. Mettez tout le contenu de ce dossier sur un hébergement web en https
+     (par exemple GitHub Pages, Netlify ou votre propre site).
+  2. Ouvrez l'adresse une fois avec le téléphone.
+  3. Android (Chrome) : menu, puis « Installer l'application ».
+     iPhone (Safari) : bouton de partage, puis « Sur l'écran d'accueil ».
+  Le jeu fonctionne ensuite sans connexion.
+
+Contenu
+  index.html             le jeu
+  three.min.js           le moteur 3D (Three.js r128, licence MIT)
+  polices/               Barlow Condensed (licence SIL Open Font 1.1)
+  icones/                icônes de l'application
+  manifest.webmanifest   nom, icônes et plein écran
+  sw.js                  jeu hors connexion
+
+Si vous modifiez un fichier, changez aussi VERSION au début de sw.js,
+sinon les téléphones gardent l'ancienne version.
