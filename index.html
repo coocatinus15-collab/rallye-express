@@ -1751,8 +1751,8 @@ function carte(){if(carteDe===pts&&image%3)return;if(carteDe!==pts)dessinerFond(
 function terre(x,z){const fx=Math.max(0,Math.min(GX-.01,(x+650)/1300*GX)),fz=Math.max(0,Math.min(GZ-.01,(z+500)/1000*GZ)),i=Math.floor(fx),j=Math.floor(fz),u=fx-i,w=fz-j,g=(a,b)=>grille[b*(GX+1)+a];
 return u+w<1?g(i,j)*(1-u-w)+g(i+1,j)*u+g(i,j+1)*w:g(i+1,j+1)*(u+w-1)+g(i+1,j)*(1-w)+g(i,j+1)*(1-u)}
 let tAnnonce=0;function annoncer(t,ref){if(tours.length>2)return;const e=t-ref,a=$('annonce');a.innerHTML='Tour '+tours.length+'<b>'+chrono(t)+'</b>'+(ref?'<span class="'+(e<0?'mieux':'moins')+'">'+(e<0?'−':'+')+Math.abs(e).toFixed(1)+'</span>':'');a.classList.add('vu');clearTimeout(tAnnonce);tAnnonce=setTimeout(()=>a.classList.remove('vu'),3200)}
-// ═══ COURSE ═══ essai sur un seul tracé : cinq adversaires suivent la trajectoire idéale, se doublent, évitent et encaissent les contacts
-const CIRCUIT_COURSE=0,PELOTON=[8,4,9,6,3,10],NIVEAUX=[.93,.915,.9,.885,.87],RETRAIT=4;
+// ═══ COURSE ═══ RYTHME : allure des adversaires par tracé, réglée pour que le meilleur approche le temps de l'or en « Difficile ». Cinq adversaires suivent la trajectoire idéale, se doublent, évitent et encaissent les contacts
+const RYTHME=[1,1.04,.975,1.045,1.045,1.09,.945,1.015,1.045,.965,.995,1.06],PELOTON=[8,4,9,6,3,10],NIVEAUX=[.93,.915,.9,.885,.87],RETRAIT=4;
 // allure : vitesse des adversaires ; gain : part des pièces ; attend : ralentissement maximal quand ils sont loin devant
 const DIFFICULTES=[{nom:'Facile',allure:.84,gain:.8,attend:.06},{nom:'Moyen',allure:.92,gain:1,attend:.045},{nom:'Difficile',allure:1,gain:1.5,attend:.035},{nom:'Expert',allure:1.06,gain:2,attend:.02}],GAIN_FIN=150,GAIN_PLACE=[350,200,100,60,30,0],aNiveau=q=>Math.round(q*DIFFICULTES[difficulte].gain/5)*5,gainCourse=p=>aNiveau(GAIN_FIN)+aNiveau(GAIN_PLACE[p-1]);
 let difficulte=1;try{const q=localStorage.getItem('r3d-difficulte');if(q!==null&&DIFFICULTES[+q])difficulte=+q}catch(e){}
@@ -1776,7 +1776,7 @@ function grille6(){mesurerPiste();compte=3.6;compteVu=0;const place=n=>[N-RETRAI
 const[i,l]=place(rivaux.length);idx=i;avance=loin=i-N;x=pts[i].x+piste.tz[i]*l;z=pts[i].z-piste.tx[i]*l;cap=capm=piste.an[i]}
 function situer(){const i=idx,ex=x-pts[i].x,ez=z-pts[i].z;joueur.p=avance+(ex*piste.tx[i]+ez*piste.tz[i])/piste.pas;joueur.lat=ex*piste.tz[i]-ez*piste.tx[i];const s=Math.sin(cap),c=Math.cos(cap);joueur.vs=(s*vx+c*vl)*piste.tx[i]+(c*vx-s*vl)*piste.tz[i]}
 const mod=q=>(q%N+N)%N,devant=(a,b)=>{const d=mod(a.p-b.p);return(d>N/2?d-N:d)*piste.pas};
-function conduireRival(r,dt){const i=Math.floor(mod(r.p)),q=PNEU[sur[i]],R0=r.reg,D=DIFFICULTES[difficulte],elan=(1+borne((joueur.p-r.p)*piste.pas/2500,-D.attend,.03))*D.allure;let vise=Math.min(vmaxi[(i+2)%N]*NIVEAUX[r.n],R0.max)*elan;
+function conduireRival(r,dt){const i=Math.floor(mod(r.p)),q=PNEU[sur[i]],R0=r.reg,D=DIFFICULTES[difficulte],elan=(1+borne((joueur.p-r.p)*piste.pas/2500,-D.attend,.03))*D.allure*RYTHME[choixT];let vise=Math.min(vmaxi[(i+2)%N]*NIVEAUX[r.n],R0.max)*elan;
 // trajectoire : la file de départ, puis la ligne idéale
 const w=Math.min(1,(r.p-r.depuis)*piste.pas/130);let cible=(piste.li[(i+7)%N]*.88+(r.n%2?.35:-.35))*w+r.latD*(1-w),vu=null;
 for(const o of[joueur,...rivaux]){if(o===r)continue;const d=devant(o,r),e=o.lat-r.lat;
@@ -1784,7 +1784,7 @@ if(d>0&&d<9+r.vs*.45&&Math.abs(e)<2.3&&r.vs>o.vs-1&&(!vu||d<vu.d))vu={o,d,e};
 if(Math.abs(d)<5&&Math.abs(e)<2.8)cible=e<0?Math.max(cible,o.lat+2.45):Math.min(cible,o.lat-2.45)}
 if(vu){if(r.face!==vu.o){r.face=vu.o;r.cote=vu.e>.4?-1:vu.e<-.4?1:vu.o.lat>0?-1:1}if(Math.abs(vu.o.lat+r.cote*2.5)>L-1.1)r.cote*=-1;cible=vu.o.lat+r.cote*2.5;if(vu.d<5.6&&Math.abs(vu.e)<1.95)vise=Math.min(vise,Math.max(0,vu.o.vs-.6))}else r.face=null;
 cible=borne(cible,1.2-L,L-1.2);
-const puiss=1.3*R0.max*(R0.cx*R0.max**2+.35),pousse=Math.min(R0.force*.92,q.mu*13,puiss*.9/Math.max(r.vs,8))-R0.cx*r.vs*r.vs-(1-Math.min(1,D.allure))*9,a=borne((vise-r.vs)*5,-15*q.mu,Math.max(.3,pousse));r.vs=Math.max(0,r.vs+a*dt);r.acc+=(a-r.acc)*Math.min(1,dt*8);
+const puiss=1.3*R0.max*(R0.cx*R0.max**2+.35),pousse=Math.min(R0.force*.92,q.mu*13,puiss*.9/Math.max(r.vs,8))-R0.cx*r.vs*r.vs-(1-Math.min(1,D.allure*RYTHME[choixT]))*9,a=borne((vise-r.vs)*5,-15*q.mu,Math.max(.3,pousse));r.vs=Math.max(0,r.vs+a*dt);r.acc+=(a-r.acc)*Math.min(1,dt*8);
 const vm=.5+Math.min(3.4,r.vs*.13);r.vl+=(borne((cible-r.lat)*1.7,-vm,vm)-r.vl)*Math.min(1,dt*4.5);r.lat+=r.vl*dt;if(Math.abs(r.lat)>L-.9){r.lat=Math.sign(r.lat)*(L-.9);r.vl*=-.2;r.vs*=1-.8*dt}
 const j=(i+1)%N,X=n=>pts[n].x+piste.tz[n]*r.lat,Z=n=>pts[n].z-piste.tx[n]*r.lat,avant=r.p;r.p+=r.vs*dt/Math.max(.4,Math.hypot(X(j)-X(i),Z(j)-Z(i)));r.lac+=(-r.tete*30-r.lac*6)*dt;r.tete+=r.lac*dt;r.roule+=r.vs*dt;if(!r.fin&&r.p>=3*N)r.fin=temps-dt*(r.p-3*N)/Math.max(1e-6,r.p-avant)}
 function poserRival(r,dt){const q=mod(r.p),i=Math.floor(q),f=q-i,j=(i+1)%N,F=r.F,l=r.lat,P=piste;r.x=(pts[i].x+P.tz[i]*l)*(1-f)+(pts[j].x+P.tz[j]*l)*f;r.z=(pts[i].z-P.tx[i]*l)*(1-f)+(pts[j].z-P.tx[j]*l)*f;
@@ -1867,14 +1867,14 @@ function acheterAuto(){if(possede(choixV)||solde()<PRIX_AUTO[choixV])return;cais
 function afficherAchat(){[...$('v-cartes').children].forEach((b,i)=>{let e=b.querySelector('.prix');if(possede(i)){if(e)e.remove();return}if(!e){e=document.createElement('span');e.className='prix';e.innerHTML='<i class="piece"></i>'+nombre(PRIX_AUTO[i]);b.appendChild(e)}e.classList.toggle('court',solde()<PRIX_AUTO[i])});
 const g=$('go'),p=PRIX_AUTO[choixV],m=p-solde(),du=!possede(choixV);g.classList.toggle('achat',du);g.disabled=du&&m>0;if(du){g.innerHTML='<small>Acheter</small><span><i class="piece"></i>'+nombre(p)+'</span>';$('info').textContent=V.nom+' coûte '+nombre(p)+' pièces. '+(m>0?'Il vous en manque '+nombre(m)+' : gagnez-en en terminant des courses.':'Vous en avez '+nombre(p-m)+'.')}}
 function nommerVoiture(){$('s-voitures').innerHTML='<img id="mini-v" alt=""><span>'+V.nom+'<small>'+((g=>!possede(choixV)?'À acheter':g?g.nom+' montés':V.court)(GOMMES.find(g=>g.etat(choixV)===2)))+'</small></span>';montrer()}
-function choisir(t,v){const nouveau=t!==choixT||!pts;if(t!==CIRCUIT_COURSE)enCourse=false;choixT=t;choixV=v;V=VOITURES[v];regler();
+function choisir(t,v){const nouveau=t!==choixT||!pts;choixT=t;choixV=v;V=VOITURES[v];regler();
 if(nouveau){ambiancer(t);construire(TRACES[t]);adoucir();fusion();lineariser();decouper();ranger();ek=88/Math.max(...pts.map(p=>Math.max(Math.abs(p.x),Math.abs(p.z))))}
 habiller();{const b=!!A.belles;if(soleil.castShadow!==b){soleil.castShadow=b;S.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}if(ligneM)ligneM.visible=A.ligne;const arrivants=equiperCourse();depart();lire();if(nouveau||arrivants){poserVoiture();placerSoleil(x,corpsY,z);prechauffer()}vitrine(0);image=0;
 for(const[id,n]of[['traces',t],['voitures',v]])[...$(id==='traces'?'t-cartes':'v-cartes').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===n));montrerEtape(TRACES[t].etape||0);
 $('bilan').hidden=$('gain').hidden=true;afficherSolde();$('titre').textContent='Rallye Express';$('go').textContent='Démarrer';const km=(pts.reduce((l,p,i)=>l+p.distanceTo(pts[(i+1)%N]),0)/1000).toFixed(1).replace('.',',');
 $('s-traces').innerHTML=apercuTrace(TRACES[t])+'<span>'+TRACES[t].nom+'<small>Étape '+((TRACES[t].etape||0)+1)+' · '+km+' km</small></span>';
 nommerVoiture();
-$('info').innerHTML='Trois tours contre le chrono. '+(meilleur?'Votre meilleur tour : '+chrono(meilleur)+'.':'Aucun temps à battre pour le moment.')+baremes(t);$('mode').hidden=t!==CIRCUIT_COURSE;[...$('mode').children].forEach((b,n)=>b.setAttribute('aria-pressed',!!n===enCourse));$('q-note').textContent=enCourse?'Votre place sera perdue.':'Le chrono en cours sera perdu.';presenterCourse();afficherAchat()}
+$('info').innerHTML='Trois tours contre le chrono. '+(meilleur?'Votre meilleur tour : '+chrono(meilleur)+'.':'Aucun temps à battre pour le moment.')+baremes(t);$('mode').hidden=false;[...$('mode').children].forEach((b,n)=>b.setAttribute('aria-pressed',!!n===enCourse));$('q-note').textContent=enCourse?'Votre place sera perdue.':'Le chrono en cours sera perdu.';presenterCourse();afficherAchat()}
 function montrerEtape(e){[...$('etapes').children].forEach((b,n)=>b.setAttribute('aria-pressed',n===e));[...$('t-cartes').children].forEach((b,n)=>b.hidden=(TRACES[n].etape||0)!==e);if($('verrou'))afficherVerrou()}
 DIFFICULTES.forEach((d,n)=>{const b=document.createElement('button');b.textContent=d.nom;b.onclick=()=>changerNiveau(n);$('niveaux').appendChild(b)});$('voitures').innerHTML='<div id="epoques"></div><div id="v-cartes"></div>';$('traces').innerHTML='<div id="etapes"></div><p id="verrou" hidden></p><div id="t-cartes"></div>';ETAPES.forEach((nom,e)=>{const b=document.createElement('button');b.innerHTML='<small>Étape '+(e+1)+'</small><span>'+nom+'</span><i></i>';b.onclick=()=>montrerEtape(e);$('etapes').appendChild(b)});
 for(const[id,liste,f]of[['traces',TRACES,i=>choisir(i,choixV)],['voitures',VOITURES,i=>choisir(choixT,i)]])liste.forEach((e,i)=>{const b=document.createElement('button');b.className='choix';b.innerHTML=(id==='traces'?apercuTrace(e):'<canvas width="336" height="208"></canvas>')+'<b'+(id!=='traces'&&e.nom.length>10?' class="long"':'')+'>'+e.nom+'</b>'+(id==='traces'?vitrineMedailles(i)+TEMPS_QU_IL_FAIT[i]+sols(e):stats(i));b.onclick=()=>{if(id!=='traces'||i===choixT)return f(i);$('attente').hidden=false;setTimeout(()=>{try{f(i)}finally{$('attente').hidden=true}},40)};$(id==='traces'?'t-cartes':'v-cartes').appendChild(b)});
@@ -1901,6 +1901,9 @@ TRACES.forEach(t=>VOITURES.forEach((w,i)=>{for(const aide of['','-aide']){let r=
 TRACES.forEach(t=>VOITURES.forEach((w,i)=>{for(const aide of['','-aide']){let r=0;try{r=+localStorage.getItem('r3d-'+t.nom+'-'+i+aide+'-tour')||0}catch(e){}if(r)l.push([r+1e6,t.nom+' · '+w.nom+(aide?' (aides)':'')+' (ancienne conduite)'])}}));
 c.innerHTML=l.length?l.sort((a,b)=>a[0]-b[0]).map(([r,n])=>'<div><span>'+n+'</span><b>'+chrono(r%1e6)+'</b></div>').join(''):'Aucun temps enregistré pour le moment.'};
 </script>
-<script>if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+<script>if('serviceWorker'in navigator&&location.protocol.startsWith('http')){const w=navigator.serviceWorker,deja=!!w.controller;let r=null;const chercher=()=>r&&r.update().catch(()=>{});
+// nouvelle version prête : rechargée au menu seulement ; pièces, médailles et temps restent sur l'appareil
+w.addEventListener('controllerchange',()=>{if(deja&&!actif&&$('bilan').hidden)location.reload()});
+w.register('sw.js',{updateViaCache:'none'}).then(q=>{r=q;chercher()}).catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)chercher()})}</script>
 </body>
 </html>
