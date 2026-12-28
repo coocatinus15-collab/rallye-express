@@ -199,7 +199,11 @@ vec3 lieu(){return cameraPosition+vVue*mat3(viewMatrix);}
 #ifdef GRAIN
 vec3 grain(vec3 k){vec3 w=lieu();float d=length(vVue),pres=exp(-d*.035);vec2 q=w.xz,s=uSoleil.xz;
 #if GRAIN==2||GRAIN==4
+#ifdef MURAL
+q=vUv;s=vec2(0.,uSoleil.y);
+#else
 vec3 n=abs(cross(dFdx(vVue),dFdy(vVue))*mat3(viewMatrix));if(n.y<max(n.x,n.z)){q=n.x>n.z?w.zy:w.xy;s=vec2(n.x>n.z?uSoleil.z:uSoleil.x,uSoleil.y);}
+#endif
 float a=texture2D(uBruit,q*vec2(.021,.05)).r,b=texture2D(uBruit,q*vec2(.05,.16)).g;vec2 g=q*.16;
 #else
 float a=texture2D(uBruit,q*.0061).r,b=texture2D(uBruit,q*.037+(a-.5)*.35+.3).r;vec2 g=q*.31;
@@ -408,7 +412,7 @@ function ambiancer(n){AMB=AMBIANCES[n%AMBIANCES.length];for(const m of[mPeintre,
 let photo=null;{const q=AMB.ciel,im=q&&R.capabilities.isWebGL2&&PH['c_'+q[0]],d=AIR.uSoleil.value.set(...AMB.dir).normalize();if(im){photo=new T.Texture(im);photo.generateMipmaps=false;photo.minFilter=T.LinearFilter;photo.wrapS=T.RepeatWrapping;photo.needsUpdate=true}
 for(const m of[mPeintre,domeReflet.material]){const u=m.uniforms;u.photo.value=photo;u.uP.value.set(Math.atan2(d.z,d.x),q?Math.max(12,CIELS[q[0]])*Math.PI/180:1,Math.asin(d.y),photo?q[3]:0);if(q){const t=new T.Color(q[2]);u.uPt.value.set(t.r,t.g,t.b).multiplyScalar(q[1])}}}
 {const v=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;R.setRenderTarget(panorama);R.render(scenePeintre,oeilPlan);R.setRenderTarget(null);R.shadowMap.autoUpdate=v}
-{const b=!!A.belles&&niveau<2;if(b!==RICHE){RICHE=b;for(const m of[...Object.values(TEX),M_SABLE])m.needsUpdate=true}}
+{const b=!!A.belles&&niveau<2;if(b!==RICHE){RICHE=b;for(const m of[...Object.values(TEX),M_SABLE,M_PAROI])m.needsUpdate=true}}
 AIR.uSoleil.value.set(...AMB.dir).normalize();AIR.uTon.value.set(AMB.sol);AIR.uHalo.value=AMB.nuit?0:1-AMB.nuages*.8;AIR.uOmbre.value=AMB.ombre||1;AIR.uNuage.value=0;AIR.uGrain.value=TRACES[n]?.neige?.3:AMB.haute===1.25?.4:1;
 S.background=null;R.setClearColor(AMB.bas);c.style.background=AMB.bas;S.fog.color.set(AMB.bas);S.fog.density=AMB.brume;soleil.color.copy(lin(AMB.sol));soleil.intensity=AMB.force;
 ambiante.color.copy(lin(AMB.hemi[0]));ambiante.groundColor.copy(lin(AMB.hemi[1]));ambiante.intensity=AMB.hemi[2];pluie.visible=!!AMB.pluie;flocons.visible=!!AMB.flocons;
@@ -1232,7 +1236,7 @@ if(SABLE){for(let X=-480;X<=480;X+=16)for(let Z=-360;Z<=360;Z+=16){let m=1e9;for
 if(SABLE&&SABLE.parois){const w=[[],[]],d=[[],[]],ouvert=[0,25,330,560,900,1330,N/3|0,2*N/3|0,...(tr.sable==='bivouac'?[130,470,700,1090,1450]:[455,770,1130])];[-1,1].forEach((s,n)=>{for(let i=0;i<N;i++){const e=L+6.4+nappe(i/16+n*40,3)*3.4,libre=ouvert.some(o=>{const q=Math.abs(i-o);return Math.min(q,N-q)<(o?15:46)});let v=libre||nappe(i/46+n*70,9)>SABLE.parois.plein?0:.62+.38*nappe(i/21+n*20,5);for(const q of[e,e+7,e+13]){const p=cote(i,s*q);if(pres(p.x,p.z)<q-.9)v=0}d[n][i]=e;w[n][i]=v}
 let m=w[n];m=m.map((v,i)=>{let q=v;for(let k=-5;k<=5;k++)q=Math.min(q,m[(i+k+N)%N]);return q});for(let k=0;k<7;k++)m=m.map((v,i)=>v?(m[(i+N-2)%N]+m[(i+N-1)%N]+v*2+m[(i+1)%N]+m[(i+2)%N])/6:0);w[n]=m});PAROI={w,d}}
 const relever0=(x,z,d)=>{let h=SABLE.relief(x,z,d,nappe);if(vide&&SABLE.ilot){const q=Math.hypot(x-vide.x,z-vide.z);h+=17*rampe(vide.r+4,vide.r*.25,q)*(.75+.5*nappe(x/16,z/16))}
-if(PAROI){const h0=SABLE.parois.haut,loin=h0*(.55+.55*nappe(x/60+4,z/60))*rampe(30,54,d);let pr=0;if(d<48){const q=plusProche(x,z);if(q.i>=0){const t=tan(q.i),n=(x-pts[q.i].x)*t.z-(z-pts[q.i].z)*t.x>0?1:0;pr=PAROI.w[n][q.i]*h0*rampe(PAROI.d[n][q.i]+1,PAROI.d[n][q.i]+12,q.d)}}h+=pr+(loin-pr)*rampe(30,52,d)}return h};
+if(PAROI){const h0=SABLE.parois.haut,loin=h0*(.55+.55*nappe(x/60+4,z/60))*rampe(30,54,d);let pr=0;if(d<48){const q=plusProche(x,z);if(q.i>=0){const t=tan(q.i),n=(x-pts[q.i].x)*t.z-(z-pts[q.i].z)*t.x>0?1:0;const f=.45+.55*PAROI.w[n][q.i];pr=PAROI.w[n][q.i]*h0*rampe(PAROI.d[n][q.i]+5*f,PAROI.d[n][q.i]+14.5*f,q.d)}}h+=pr+(loin-pr)*rampe(30,52,d)}return h};
 const vrai=(x,z)=>{let m=1e9;for(let i=0;i<N;i+=8)m=Math.min(m,(pts[i].x-x)**2+(pts[i].z-z)**2);return Math.sqrt(m)};
 grille=new Float32Array(sp.count);
 for(let i=0;i<sp.count;i++){const x=sp.getX(i),z=sp.getZ(i),d=pres(x,z);let h=H(x,z)+(SABLE?relever0(x,z,d<24?d:vrai(x,z)):d>30?(nappe(x/70,z/70)-.5)*7*Math.min(1,(d-30)/60):0);if(rive){const s=rive(x)-z,g=rampe(-9,5,s);h=h*(1-g)+(s<14?-.12-s*.075:-1.2-rampe(14,80,s)*3)*g}if(lac){const q=Math.max(0,Math.min(1,(Math.hypot(x-lac.x,z-lac.z)-lac.r)/24)),g=q*q*(3-2*q);h=(lac.y-.6)*(1-g)+h*g}sp.setY(i,h);grille[i]=h;
@@ -1525,9 +1529,15 @@ for(const q of[...sapin,...feuillu])solide(q.x,q.z,.55*q.e);for(const q of maiso
 // sous-bois et prés d'Ardenne
 const semerSable=(n,l,choc)=>semer(moule(n),l,['#ffffff'],(m,q)=>debout(m,q,0,q.e),{vertexColors:true,side:T.DoubleSide},choc);
 if(PAROI){// parois : un ruban de roche en gradins le long de la piste, et le choc qui va avec
-const co=SABLE.parois.tons.map(k=>new T.Color(k)),pr=[[0,-.08],[.5,.17],[.9,.33],[2.4,.38],[2.9,.6],[4.8,.66],[5.4,.88],[8.5,.97],[14,1]],h0=SABLE.parois.haut;[-1,1].forEach((s,n)=>{const w=PAROI.w[n],dd=PAROI.d[n];let p=[],k=[];const fin=()=>{if(!p.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(k,3));g.computeVertexNormals();const m=new T.Mesh(g,M_SABLE);m.garde=m.castShadow=m.receiveShadow=m.paroi=true;W.add(m);p=[];k=[]};
-const pt=(i,j)=>{i=(i+N)%N;const[a,f]=pr[j],b=nappe(i/5+j*9,j*3+n*17),e=dd[i]+a*(.45+.55*w[i])+(j&&j<8?(b-.5)*1.7:0),c=cote(i,s*e),t=j===8;return[c.x,t?terre(c.x,c.z)-.4:pts[i].y-.6+f*h0*w[i]*(1+(j&&j<8?(b-.5)*.16:0)),c.z]};
-for(let i=0;i<N;i+=2){if(i%120===0)fin();if(w[i]<.02||w[(i+2)%N]<.02)continue;for(let j=0;j<8;j++){const q=[pt(i,j),pt(i,j+1),pt(i+2,j),pt(i+2,j+1)],f=co[(Math.floor(nappe(i/60,j*5)*2.2)+j*2+(j>>1))%co.length],o=.93+.14*nappe(i/3,j*7+n);for(const m of s>0?[0,2,1,2,3,1]:[0,1,2,2,1,3]){p.push(...q[m]);k.push(f.r*o,f.g*o,f.b*o)}}}fin();
+const co=SABLE.parois.tons.map(k=>new T.Color(k)),pr=[[0,-.08],[.5,.17],[.9,.33],[2.4,.38],[2.9,.6],[4.8,.66],[5.4,.88],[8.5,.97],[14,1]],h0=SABLE.parois.haut;[-1,1].forEach((s,n)=>{const w=PAROI.w[n],dd=PAROI.d[n];let p=[],k=[],no=[],uv=[];const fin=()=>{if(!p.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(k,3));g.setAttribute('normal',new T.Float32BufferAttribute(no,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));no=[];uv=[];const m=new T.Mesh(g,M_PAROI);m.garde=m.castShadow=m.paroi=true;/* aucune ombre portée sur les parois : rien ne doit y glisser */W.add(m);p=[];k=[]};
+const pt=(i,j)=>{i=(i+N)%N;const[a,f]=pr[j],b=nappe(i/26+j*9,j*3+n*17),e=dd[i]+a*(.45+.55*w[i])+(j&&j<8?(b-.5)*1.1:0),c=cote(i,s*e),t=j===8;return[c.x,t?terre(c.x,c.z)-.4:pts[i].y-.6+f*h0*w[i]*(1+(j&&j<8?(b-.5)*.1:0)),c.z]};
+// direction de chaque gradin moyennée sur une trentaine de mètres : la lumière glisse sans cassure d'un pan à l'autre
+const lg=pts[0].distanceTo(pts[1]),A=new T.Vector3(),B=new T.Vector3(),C=new T.Vector3(),memo=new Map(),brute=(i,j)=>{const a=pt(i-4,j),b=pt(i+4,j),c=pt(i,j),d=pt(i,j+1);A.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);B.set(d[0]-c[0],d[1]-c[1],d[2]-c[2]);C.crossVectors(A,B).normalize();return C.multiplyScalar(s)},
+nor=(i,j)=>{i=(i+N)%N;const k=i*9+j;let v=memo.get(k);if(!v){let X=0,Y=0,Z=0;for(let q=-14;q<=14;q+=2)if(w[(i+q+N)%N]>.02){const c=brute(i+q,j),p=15-Math.abs(q);X+=c.x*p;Y+=c.y*p;Z+=c.z*p}const l=Math.hypot(X,Y,Z)||1;v=[X/l,Y/l,Z/l];memo.set(k,v)}return v},
+ton=(i,j)=>{i=(i+N)%N;const a=co[SABLE.parois.rangs[j]],b=co[0],m=.22*nappe(i/70+3,j*5),o=.95+.1*nappe(i/30,j*7+n);return[(a.r+(b.r-a.r)*m)*o,(a.g+(b.g-a.g)*m)*o,(a.b+(b.b-a.b)*m)*o]},hj=pr.map((q,j)=>j?Math.hypot(q[0]-pr[j-1][0],(q[1]-pr[j-1][1])*h0):0).map((q,j,l)=>l.slice(0,j+1).reduce((a,b)=>a+b,0));
+for(let i=0;i<N;i+=2){if(i%120===0)fin();if(w[i]<.02||w[(i+2)%N]<.02)continue;for(let j=0;j<8;j++){const q=[[i,j,j],[i,j+1,j],[i+2,j,j],[i+2,j+1,j]].map(([a,b,c])=>[pt(a,b),nor(a,c),ton(a,c),a*lg,hj[b]]);for(const m of s>0?[0,2,1,2,3,1]:[0,1,2,2,1,3]){p.push(...q[m][0]);no.push(...q[m][1]);k.push(...q[m][2]);uv.push(q[m][3],q[m][4])}}
+// bout de paroi fermé jusqu'au sable : plus de vide dessous
+for(const e of[0,2])if(w[(i+(e?4:-2)+N)%N]<.02)for(let j=0;j<8;j++){const a=pt(i+e,j),b=pt(i+e,j+1),bas=q=>[q[0],Math.min(terre(q[0],q[2]),pts[i].y-.6)-1,q[2]],c=bas(a),d=bas(b),t=ton(i+e,j);let l=[a,b,c,b,d,c];A.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);B.set(c[0]-a[0],c[1]-a[1],c[2]-a[2]);C.crossVectors(A,B).normalize();const g=tan(i);if((C.x*g.x+C.z*g.z)*(e?1:-1)<0){l=[b,a,c,b,c,d];C.negate()}for(const m of l){p.push(...m);no.push(C.x,C.y,C.z);k.push(...t);uv.push(Math.hypot(m[0]-pts[i].x,m[2]-pts[i].z),m[1])}}}fin();
 for(let i=0;i<N;i++)for(const j of[(i+1)%N,(i+N-1)%N])if(w[i]>.07&&w[j]<=.07){const a=cote(i,s*dd[i]),b=cote(i,s*(dd[i]+12));if(pres(a.x,a.z)>L+3&&pres(b.x,b.z)>L+4)fixer({x:(a.x+b.x)/2,z:(a.z+b.z)/2,a:Math.atan2(b.x-a.x,b.z-a.z)},'mur',6,.7)}
 for(let i=0;i<N;i+=2)if(w[i]>.03&&w[(i+2)%N]>.03){const a=cote(i,s*(dd[i]+.2)),b=cote((i+2)%N,s*(dd[(i+2)%N]+.2)),l=Math.hypot(b.x-a.x,b.z-a.z);if(pres(a.x,a.z)>L+3)fixer({x:(a.x+b.x)/2,z:(a.z+b.z)/2,a:Math.atan2(b.x-a.x,b.z-a.z)},'mur',l/2+.1,.5)}})}
 // ── désert : semis, scènes et parois du pays choisi
@@ -1986,18 +1996,18 @@ relief:(x,z,d,n)=>(n(x/34,z/34)-.5)*3*rampe(12,30,d)},
 plage:{carte:RIDES,mer:1,fond:['#e3cc98','#d3b87e','#efdcb0','#dcc48e','#cdb77f','#d9c290'],epaule:'#d2b985',talus:'#d8c08a',frange:'#dcc592',ombre:'#6b5836',teintes:{sable:'#ddc48e',mouille:'#a98f64'},poudre:{sable:'#ecdcb4',mouille:'#c9b488',dune:'#ecdcb4'},
 relief:(x,z,d,n)=>(Math.pow(1-Math.abs(2*n(x/52+3,z/52)-1),1.5)*9+n(x/17,z/17)*1.4)*rampe(13,34,d)},
 opale:{carte:POUSSIERE,fond:['#c98259','#b56a48','#d8996e','#c27850','#ce9270','#c07853'],epaule:'#b56840',talus:'#bb6d45',frange:'#bd7048',ombre:'#562a18',teintes:{terre:'#c47a4e',gravier:'#c7a07a'},poudre:{terre:'#d99467',gravier:'#dcb692',dune:'#d99467'},
-parois:{haut:17,plein:.8,tons:['#bd6a43','#dd9a6c','#a9573a','#efc79c','#c4754e','#d68e62','#f3d4ae']},relief:(x,z,d,n)=>(n(x/40,z/40)-.5)*2*rampe(12,30,d)},
+parois:{haut:17,plein:.8,tons:['#bd6a43','#dd9a6c','#a9573a','#efc79c','#c4754e','#d68e62','#f3d4ae'],rangs:[1,2,6,1,6,2,5,5]},relief:(x,z,d,n)=>(n(x/40,z/40)-.5)*2*rampe(12,30,d)},
 sel:{carte:CROUTE,ilot:1,fond:['#eef0f2','#dfe5ec','#f7f6f2','#e9ecf0','#e2e8ef','#e6eaee'],epaule:'#d9dfe6',talus:'#e6eaef',frange:'#eceff2',ombre:'#5d6b84',teintes:{terre:'#b08a68',sel:'#c3ccd9'},poudre:{sel:'#f4f6f8',croute:'#f7f8f9',terre:'#c9a888'},
 relief:()=>0},
 erg:{carte:RIDES,fond:['#dfa45e','#d29350','#ecbd7c','#d89c58','#cf9152','#d99f5c'],epaule:'#d09652',talus:'#d59c58',frange:'#dba461',ombre:'#6e451f',teintes:{sable:'#dea45f',terre:'#bd8450'},poudre:{sable:'#edc48c',terre:'#d6a672',dune:'#edc48c'},vagues:[[.05,.17,.75,19],[.68,.8,.8,20]],
 relief:(x,z,d,n)=>{const r=(a,b,f)=>Math.max(0,1-Math.abs(2*n(a/f,b/f)-1));return(Math.pow(r(x+z*.45,z*1.35-x*.1,88),1.7)*(15+9*rampe(40,90,d))+r(x*1.2,z,37)*3)*rampe(12,52,d)}},
 bivouac:{carte:RIDES,fond:['#b56c4e','#a35a41','#c58163','#ae6448','#b87357','#a96148'],epaule:'#a86048',talus:'#ab644a',frange:'#b06a50',ombre:'#23182b',teintes:{sable:'#c08468',roche:'#96665a'},poudre:{sable:'#c99a80',roche:'#a98474',dune:'#c99a80'},
-parois:{haut:21,plein:.52,tons:['#b06a52','#cc8a70','#985644','#dfaa8e','#ba765e','#a8614c']},relief:(x,z,d,n)=>(n(x/36,z/36)-.5)*3.4*rampe(12,30,d)}};
+parois:{haut:21,plein:.52,tons:['#b06a52','#cc8a70','#985644','#dfaa8e','#ba765e','#a8614c'],rangs:[1,2,3,1,3,2,4,4]},relief:(x,z,d,n)=>(n(x/36,z/36)-.5)*3.4*rampe(12,30,d)}};
 let SABLE=null;const POUDRES={terre:PNEU.terre.poudre,gravier:PNEU.gravier.poudre,sable:'#e2c491',dune:'#e2c491',mouille:'#c9b488',sel:'#f4f6f8',croute:'#f7f8f9',roche:'#a98474'};
 // le sol prend la couleur du pays : rapport entre la teinte voulue et celle de la texture
 function teinterSols(m,k){for(const n in TEX){const v=m&&m.teintes[n];TEX[n].color.setScalar(k);if(v){const a=lin(v),b=lin(SOLS[n][2]);TEX[n].color.setRGB(a.r/b.r*k,a.g/b.g*k,a.b/b.b*k)}}for(const n in POUDRES)PNEU[n].poudre=m&&m.poudre[n]||POUDRES[n]}
 // ── moules : pièces peintes et soudées une seule fois, puis répétées
-const M_SABLE=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,shadowSide:T.BackSide}),M_LUEUR=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false}),MOULES={};M_SABLE.grain=2;
+const M_SABLE=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,shadowSide:T.BackSide}),M_LUEUR=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false}),MOULES={};M_SABLE.grain=2;const M_PAROI=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,shadowSide:T.BackSide});M_PAROI.grain=2;M_PAROI.defines={USE_UV:'',MURAL:''};
 function pate(){const l=[],m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler();const o={
 met(g,k,x=0,y=0,z=0,rx=0,ry=0,rz=0,s=1){const g2=(g.index?g.toNonIndexed():g).clone(),v=Array.isArray(s)?s:[s,s,s];m.compose(new T.Vector3(x,y,z),q.setFromEuler(e.set(rx,ry,rz)),new T.Vector3(...v));g2.applyMatrix4(m);if(!g2.attributes.uv)g2.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(g2.attributes.position.count*2),2));l.push(colorer(g2,k));return o},
 b(k,w,h,p,x=0,y=0,z=0,...r){return o.met(B(w,h,p),k,x,y+h/2,z,...r)},c(k,r0,r1,h,x=0,y=0,z=0,n=7,...r){const g=Y(r1,r0,h,n);g.translate(0,h/2,0);return o.met(g,k,x,y,z,...r)},
@@ -2483,7 +2493,7 @@ z.blur();z.hidden=true;fenetre('Remplacer la progression ?','Dans le code : '+en
 fenetre('Restaurer ma progression','Colle ici le code gardé dans l’app Notes.','Coller le code',async()=>{if(z.value.trim())return verifier();try{z.value=await navigator.clipboard.readText()}catch(e){}if(z.value.trim())verifier();else{$('x-note').textContent='Appuie longuement dans la case, puis Coller.';z.focus()}});
 z.oninput=()=>{$('x-ok').textContent=z.value.trim()?'Vérifier':'Coller le code'}}
 $('x-non').onclick=fermerTransfert;$('transfert').onkeydown=e=>{if(e.code==='Escape')fermerTransfert()};
-{const d=document.createElement('div');d.id='progres';for(const[nom,f]of[['Sauvegarder ma progression',sauvegarder],['Restaurer',restaurer]]){const b=document.createElement('button');b.textContent=nom;b.onclick=f;d.appendChild(b)}$('reglages').appendChild(d);const v=document.createElement('small');v.textContent='Version 28.12 D';v.style.cssText='grid-column:1/-1;flex-basis:100%;padding:8px 14px;color:#5d6167;font-size:.95rem';$('reglages').appendChild(v)}
+{const d=document.createElement('div');d.id='progres';for(const[nom,f]of[['Sauvegarder ma progression',sauvegarder],['Restaurer',restaurer]]){const b=document.createElement('button');b.textContent=nom;b.onclick=f;d.appendChild(b)}$('reglages').appendChild(d);const v=document.createElement('small');v.textContent='Version 28.12 E';v.style.cssText='grid-column:1/-1;flex-basis:100%;padding:8px 14px;color:#5d6167;font-size:.95rem';$('reglages').appendChild(v)}
 {const n=document.createElement('p');n.id='note';n.setAttribute('role','status');$('reglages').appendChild(n)}
 const mini=new T.WebGLRenderer({alpha:true,antialias:true}),salon=new T.Scene(),oeil=new T.PerspectiveCamera(24,168/104,.1,50);
 mini.setSize(336,208,false);mini.outputEncoding=T.sRGBEncoding;mini.toneMapping=T.ACESFilmicToneMapping;salon.environment=new T.PMREMGenerator(mini).fromScene(sceneReflet,.01).texture;oeil.position.set(0,2.4,7.6);oeil.lookAt(0,.75,0);
