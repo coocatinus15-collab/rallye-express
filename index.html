@@ -18,7 +18,6 @@ main{flex:1;position:relative;min-height:0;overflow:hidden;container-type:size}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;touch-action:none;cursor:pointer}
 button:focus-visible{outline:3px solid #2f7de0;outline-offset:-3px}
 #c{position:absolute;inset:0;width:100%;height:100%}
-main::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#0000 60%,#05070a59)}
 nav,#main,#temps,#carte,#compteur,#retour,#annonce{z-index:1}
 body.menu :is(#temps,#retour,#carte,#compteur,#annonce,nav,#main){visibility:hidden}
 /* course : chrono */
@@ -176,7 +175,7 @@ R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
 // ═══ MATIÈRE ET AIR ═══ ajoutés à tous les matériaux du décor : grain du sol et de la roche, ombre des nuages, voile lumineux vers le soleil
 // téléphone lent ou « Graphismes élevés » éteint : le grain, l'effet le plus coûteux, n'est pas calculé au prochain tracé
 let RICHE=true;
-const AIR={uBruit:{value:null},uSoleil:{value:new T.Vector3(0,1,0)},uTon:{value:new T.Color()},uHalo:{value:0},uNuage:{value:0},uGrain:{value:1},uHeure:{value:0},uPhoto:{value:null},uPierre:{value:null},uDet:{value:new T.Vector3(.32,1,1)},uRelS:{value:null},uRelP:{value:null},uEclat:{value:0},uOccl:{value:null},uMir:{value:null},uMirM:{value:new T.Matrix4()},uMirF:{value:new T.Vector2()},uMirP:{value:new T.Vector4(0,1,0,0)},uPasse:{value:0},uLoin:{value:null},uOmbre:{value:1},uLoinA:{value:new T.Vector3()},uLoinB:{value:new T.Vector3()}};
+const AIR={uBruit:{value:null},uSoleil:{value:new T.Vector3(0,1,0)},uTon:{value:new T.Color()},uHalo:{value:0},uNuage:{value:0},uGrain:{value:1},uHeure:{value:0},uPhoto:{value:null},uPierre:{value:null},uDet:{value:new T.Vector3(.32,1,1)},uRelS:{value:null},uRelP:{value:null},uEclat:{value:0},uOccl:{value:null},uMir:{value:null},uMirM:{value:new T.Matrix4()},uMirF:{value:new T.Vector2()},uMirP:{value:new T.Vector4(0,1,0,0)},uPasse:{value:0},uLoin:{value:null},uOmbre:{value:1},uSeul:{value:0},uLoinA:{value:new T.Vector3()},uLoinB:{value:new T.Vector3()}};
 const texPhoto=n=>{const t=new T.Texture(PH[n]||document.createElement('canvas'));t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.garde=1;t.needsUpdate=true;return t},SOLS_PHOTO={};
 const solPhoto=n=>SOLS_PHOTO[n]||(SOLS_PHOTO[n]=texPhoto(n));AIR.uPhoto.value=solPhoto('herbe');AIR.uPierre.value=solPhoto('roche');AIR.uRelS.value=solPhoto('r_herbe');AIR.uRelP.value=solPhoto('r_roche');
 {const n=256,e=document.createElement('canvas');e.width=e.height=n;const c=e.getContext('2d'),d=c.createImageData(n,n),couche=g=>{const t=new Float32Array(g*g).map(()=>Math.random());return(x,y)=>{const X=x/n*g,Z=y/n*g,i=X|0,j=Z|0,l=q=>q*q*(3-2*q),u=l(X-i),v=l(Z-j),p=(a,b)=>t[b%g*g+a%g];return(p(i,j)*(1-u)+p(i+1,j)*u)*(1-v)+(p(i,j+1)*(1-u)+p(i+1,j+1)*u)*v}},
@@ -262,7 +261,7 @@ Object.defineProperty(P,'onBeforeCompile',{configurable:true,get(){const m=this;
 P.customProgramCacheKey=function(){return(this.avant||'')+'|'+(RICHE?this.grain||0:0)+(this.transparent?'t':'')+(this.voiture?'v':'')+(this.sale||'')+(this.sombre||0)+(this.miroir||0)}
 // ombres douces : nettes au contact, de plus en plus fondues à mesure que l'objet est haut ; elles s'effacent au bord de la zone éclairée
 {const a=K.shadowmap_pars_fragment,i=a.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'),j=a.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )',i);K.shadowmap_pars_fragment=a.slice(0,i)+`#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
-{float z=shadowCoord.z,t=1./shadowMapSize.x,an=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2831853,b=0.,n=0.;vec2 d=vec2(cos(an),sin(an)),u=shadowCoord.xy;const mat2 G=mat2(-.7373688,.6754903,-.6754903,-.7373688);
+{float z=shadowCoord.z,t=1./shadowMapSize.x,b=0.,n=0.;vec2 d=vec2(.8253,.5647),u=shadowCoord.xy;const mat2 G=mat2(-.7373688,.6754903,-.6754903,-.7373688);
 float r=(3.+3.*shadowRadius)*t;for(int i=0;i<6;i++){d=G*d;float q=unpackRGBAToDepth(texture2D(shadowMap,u+d*r*sqrt((float(i)+.5)/6.)));if(q<z){b+=q;n+=1.;}}
 if(n>0.){float p=clamp((z-b/n)*145.*shadowRadius,1.3,3.+3.*shadowRadius);if(n>5.5&&p<2.6)shadow=0.;else{shadow=0.;for(int i=0;i<11;i++){d=G*d;shadow+=step(z,unpackRGBAToDepth(texture2D(shadowMap,u+d*(p*t)*sqrt((float(i)+.5)/11.))));}shadow/=11.;}
 }}
@@ -270,14 +269,14 @@ if(n>0.){float p=clamp((z-b/n)*145.*shadowRadius,1.3,3.+3.*shadowRadius);if(n>5.
 // au-delà de la zone proche, la carte fixe prend le relais : les grandes ombres ne suivent plus la voiture
 {const q=K.shadowmap_pars_fragment,g=q.indexOf('float getShadow('),e=q.indexOf('return shadow;',g);K.shadowmap_pars_fragment=q.slice(0,g)+`
 #if defined( SHADOWMAP_TYPE_PCF_SOFT )
-uniform sampler2D uLoin;uniform vec3 uLoinA,uLoinB;uniform float uOmbre;
+uniform sampler2D uLoin;uniform vec3 uLoinA,uLoinB;uniform float uOmbre,uSeul;
 float lointain(vec3 c){if(uLoinA.x==0.)return 1.;vec3 q=c*uLoinA+uLoinB;if(min(q.x,q.y)<.001||max(q.x,q.y)>.999)return 1.;vec2 t=q.xy*2048.,f=fract(t);t=floor(t)+.5;float o=0.;
 for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){vec2 k=vec2(i,j),w=mix(1.-f,vec2(1.),step(-.5,k));w=mix(w,f,step(.5,k));o+=w.x*w.y*step(q.z,unpackRGBAToDepth(texture2D(uLoin,(t+k)/2048.)));}
 return o*.25;}
 #endif
 `+q.slice(g,e)+`
 #if defined( SHADOWMAP_TYPE_PCF_SOFT )
-{vec2 e=abs(shadowCoord.xy-.5)*2.;float f=frustumTest?smoothstep(.72,.96,max(e.x,e.y)):1.;if(f>0.)shadow=mix(shadow,lointain(shadowCoord.xyz),f);if(uOmbre>0.)shadow=mix(1.,shadow,uOmbre);}
+{vec2 e=abs(shadowCoord.xy-.5)*2.;float f=frustumTest?smoothstep(.45,.97,max(e.x,e.y)):1.;if(f>0.||uSeul>0.){float g=lointain(shadowCoord.xyz);shadow=mix(uSeul>0.?min(shadow,g):shadow,g,f);}if(uOmbre>0.)shadow=mix(1.,shadow,uOmbre);}
 #endif
 `+q.slice(e)}}
 // matières fines vues des deux côtés (drapeaux, bâches, tentes) : une part de la lumière les traverse
@@ -352,17 +351,17 @@ R.outputEncoding=T.sRGBEncoding;T.ShaderChunk.tonemapping_pars_fragment=T.Shader
 R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.CustomToneMapping;R.toneMappingExposure=.94;
 const lin=k=>new T.Color(k).convertSRGBToLinear();
 const AMBIANCES=[
-{ciel:['apresmidi',.72,'#f2f6ff',1.8],etal:[.16,1.08,.15,.3,'#f3f7ff','#fcfdff'],rais:.45,air:[.075,.95,1,'#c98a3a',[1.2,-.7,.5],.3],haut:'#3f78b5',mi:'#9cc0dc',bas:'#e6dcc6',sol:'#ffd9a0',force:3.1,dir:[.62,.5,.35],nuages:.42,hemi:['#bcd2ea','#6d6a48',.95],brume:.0042},   // fin d'après-midi
+{ciel:['apresmidi',.72,'#f2f6ff',1.8],etal:[.16,1.08,.15,.3,'#f3f7ff','#fcfdff'],rais:.18,air:[.075,.95,1,'#c98a3a',[1.2,-.7,.5],.3],haut:'#3f78b5',mi:'#9cc0dc',bas:'#e6dcc6',sol:'#ffd9a0',force:3.1,dir:[.62,.5,.35],nuages:.42,hemi:['#bcd2ea','#6d6a48',.95],brume:.0042},   // fin d'après-midi
 {ciel:['orage',.72,'#eaf2fa',1],etal:[.18,.96,.18,.4,'#f1f6ff','#f8fcff'],flou:3,haut:'#66747f',mi:'#8f9ba1',bas:'#b4bcbd',sol:'#dfe6ea',force:1.1,dir:[.3,.85,.4],nuages:.95,hemi:['#c3ced6','#64685a',1.55],brume:.0082,pluie:true}, // pluie
-{ciel:['nuages',1,'#ffffff',1.05],etal:[.15,1.08,.13,.3,'#f4f8ff','#fffcf6'],rais:.5,air:[.075,.95,1,'#a9b04a',[.8,-.5,.6],.2],haut:'#2f6fb8',mi:'#8fbde0',bas:'#dbe4e6',sol:'#fff0d2',force:3.3,dir:[-.45,.8,.4],nuages:.5,hemi:['#c4dbf2','#6f7050',1],brume:.0038},      // plein jour
-{ciel:['glace',1,'#ffffff',1],etal:[.12,1.05,.13,.4,'#f2f6ff','#fffbf5'],rais:.6,air:[.028,1,2,'#ffffff',[.3,-.35,.2],1],haut:'#3f7fc4',mi:'#a5cbe6',bas:'#e9eef2',sol:'#ffe6c4',force:1.75,dir:[.6,.42,.4],nuages:.3,hemi:['#bfd4ee','#a9b8cc',.62],brume:.0042,mont:'#a9bccf',haute:1.5},   // Finlande, matin glacé
+{ciel:['nuages',1,'#ffffff',1.05],etal:[.15,1.08,.13,.3,'#f4f8ff','#fffcf6'],rais:.20,air:[.075,.95,1,'#a9b04a',[.8,-.5,.6],.2],haut:'#2f6fb8',mi:'#8fbde0',bas:'#dbe4e6',sol:'#fff0d2',force:3.3,dir:[-.45,.8,.4],nuages:.5,hemi:['#c4dbf2','#6f7050',1],brume:.0038},      // plein jour
+{ciel:['glace',1,'#ffffff',1],etal:[.12,1.05,.13,.4,'#f2f6ff','#fffbf5'],rais:.24,air:[.028,1,2,'#ffffff',[.3,-.35,.2],1],haut:'#3f7fc4',mi:'#a5cbe6',bas:'#e9eef2',sol:'#ffe6c4',force:1.75,dir:[.6,.42,.4],nuages:.3,hemi:['#bfd4ee','#a9b8cc',.62],brume:.0042,mont:'#a9bccf',haute:1.5},   // Finlande, matin glacé
 {ciel:['neige',.82,'#dce8fb',1.2],etal:[.18,1.02,.15,.35,'#eff5ff','#fbfdff'],flou:3,haut:'#8595a6',mi:'#aab7c3',bas:'#c9d2da',sol:'#fff3e2',force:.95,dir:[-.4,.7,.5],nuages:.85,hemi:['#cbd8e6','#9fadbd',.88],brume:.0066,mont:'#8d9dae',haute:2,flocons:1,nuit:.5},   // Norvège, neige qui tombe
 {etal:[.14,1.08,.2,.7,'#f2f5ff','#fbfcff'],haut:'#0c1936',mi:'#1d3a63',bas:'#5b7a9e',sol:'#a9c6ff',force:.95,dir:[-.5,.62,-.45],nuages:.12,hemi:['#7fa3dc','#54709c',.72],brume:.0046,mont:'#3b5678',haute:1.3,nuit:1,aurore:1},   // Suède, nuit polaire
-{ciel:['moutons',.95,'#f4f6ff',1.55],etal:[.16,1.03,.14,.3,'#f8f7ff','#fffaf2'],rais:.45,air:[.035,.5,0,'#e8b890',[3,-.05,1.4],.8],haut:'#2b70bb',mi:'#84b8de',bas:'#ecdcc4',sol:'#fff0d4',force:3.1,dir:[-.5,.68,.42],nuages:.34,hemi:['#c6dcf0','#a0603f',.92],brume:.0027,mont:'#a5604a',haute:.55},   // outback
-{ciel:['nuages',1.05,'#f4fbff',1.05],etal:[.12,1.08,.12,.3,'#f2faff','#fffdf6'],rais:.45,air:[.025,.5,0,'#ffffff',[2,.1,-1],.4],haut:'#2472c0',mi:'#7fbce4',bas:'#dcebf0',sol:'#fff3da',force:2.9,dir:[.5,.72,-.42],nuages:.42,hemi:['#c9e2f6','#b7a377',.95],brume:.0024,mont:'#8fa58c',haute:.55},   // côte
-{ciel:['couchant',.9,'#ffdcc4',1.25],etal:[.16,1.03,.18,.4,'#f4f0ff','#fff6ea'],rais:.75,air:[.035,.6,0,'#ffc890',[1.6,.05,.8],.7],haut:'#3b4a80',mi:'#c07f7c',bas:'#f3b678',sol:'#ffa85c',force:3,dir:[.62,.36,.4],nuages:.36,hemi:['#cfc3dc','#a8694c',1],brume:.0034,mont:'#9a553c',haute:.8,ombre:.72},   // canyon, coucher de soleil
-{ciel:['apresmidi',.85,'#eef5ff',1.6],etal:[.16,1.06,.12,.3,'#f2f6ff','#fdfeff'],rais:.4,air:[.03,.5,0,'#ffffff',[3,-.05,1],.4],haut:'#2560b4',mi:'#76aee2',bas:'#dfe9f2',sol:'#fff4e0',force:2.3,dir:[-.45,.74,.4],nuages:.4,hemi:['#cfe3f8','#c9d2de',.66],brume:.0019,mont:'#7f8fb4',haute:1.25},   // lac de sel
-{ciel:['dore',.9,'#eef4ff',1.7],etal:[.16,1.05,.15,.3,'#f8f7ff','#fefdff'],rais:.45,air:[.035,.65,0,'#f3d3a0',[4,-.05,1.6],1],haut:'#3d82c4',mi:'#95c1de',bas:'#f1d9b0',sol:'#ffdba4',force:3.1,dir:[-.72,.42,.3],nuages:.16,hemi:['#c3d8ec','#c08a50',.8],brume:.0029,mont:'#cf9a5e',haute:.8},   // erg, fin d'après-midi
+{ciel:['moutons',.95,'#f4f6ff',1.55],etal:[.16,1.03,.14,.3,'#f8f7ff','#fffaf2'],rais:.18,air:[.035,.5,0,'#e8b890',[3,-.05,1.4],.8],haut:'#2b70bb',mi:'#84b8de',bas:'#ecdcc4',sol:'#fff0d4',force:3.1,dir:[-.5,.68,.42],nuages:.34,hemi:['#c6dcf0','#a0603f',.92],brume:.0027,mont:'#a5604a',haute:.55},   // outback
+{ciel:['nuages',1.05,'#f4fbff',1.05],etal:[.12,1.08,.12,.3,'#f2faff','#fffdf6'],rais:.18,air:[.025,.5,0,'#ffffff',[2,.1,-1],.4],haut:'#2472c0',mi:'#7fbce4',bas:'#dcebf0',sol:'#fff3da',force:2.9,dir:[.5,.72,-.42],nuages:.42,hemi:['#c9e2f6','#b7a377',.95],brume:.0024,mont:'#8fa58c',haute:.55},   // côte
+{ciel:['couchant',.9,'#ffdcc4',1.25],etal:[.16,1.03,.18,.4,'#f4f0ff','#fff6ea'],rais:.30,air:[.035,.6,0,'#ffc890',[1.6,.05,.8],.7],haut:'#3b4a80',mi:'#c07f7c',bas:'#f3b678',sol:'#ffa85c',force:3,dir:[.62,.36,.4],nuages:.36,hemi:['#cfc3dc','#a8694c',1],brume:.0034,mont:'#9a553c',haute:.8,ombre:.72},   // canyon, coucher de soleil
+{ciel:['apresmidi',.85,'#eef5ff',1.6],etal:[.16,1.06,.12,.3,'#f2f6ff','#fdfeff'],rais:.16,air:[.03,.5,0,'#ffffff',[3,-.05,1],.4],haut:'#2560b4',mi:'#76aee2',bas:'#dfe9f2',sol:'#fff4e0',force:2.3,dir:[-.45,.74,.4],nuages:.4,hemi:['#cfe3f8','#c9d2de',.66],brume:.0019,mont:'#7f8fb4',haute:1.25},   // lac de sel
+{ciel:['dore',.9,'#eef4ff',1.7],etal:[.16,1.05,.15,.3,'#f8f7ff','#fefdff'],rais:.18,air:[.035,.65,0,'#f3d3a0',[4,-.05,1.6],1],haut:'#3d82c4',mi:'#95c1de',bas:'#f1d9b0',sol:'#ffdba4',force:3.1,dir:[-.72,.42,.3],nuages:.16,hemi:['#c3d8ec','#c08a50',.8],brume:.0029,mont:'#cf9a5e',haute:.8},   // erg, fin d'après-midi
 {etal:[.14,1.08,.2,.75,'#f3f3ff','#fffcf6'],haut:'#0a1230',mi:'#222e5e',bas:'#6b5a86',sol:'#b3c2ff',force:1.05,dir:[-.5,.66,.36],nuages:.08,hemi:['#93a2de','#8a6070',.98],brume:.0042,mont:'#43365a',haute:1.1,nuit:1,aurore:.0001}];   // nuit étoilée au bivouac
 let AMB=AMBIANCES[0];const temps_u={value:0};
 const bruitGLSL=`float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -509,7 +508,7 @@ for(const o of W.children)if(o.isMesh&&!o.isInstancedMesh&&!o.fixe){o.geometry.c
 // niveau 0 : tout ; 1 : moins d'herbe ; 2 : vue raccourcie, arbres sans ombre portée. Jamais de recompilation.
 let niveau=0;
 function trierZones(x,z){const f=A.belles?[1,.85,.65][niveau]:.6;for(const[o,s,p,herbe,mini]of zones){const d=Math.hypot(s.center.x-x,s.center.z-z)-s.radius,k=herbe?f*f*(niveau?.7:1):f;o.visible=d<p*k&&!(mini&&d<mini*k)}
-for(const[o]of zones)if(o.customDepthMaterial)o.castShadow=niveau<2}
+for(const[o]of zones)if(o.customDepthMaterial)o.castShadow=niveau<2;AIR.uSeul.value=niveau<2?0:1}
 
 // ═══ PARTICULES ET TRACES ═══
 const NG=320,fumeeU={jour:{value:1},ech:{value:300},uSolV:{value:new T.Vector3(0,1,0)},uTon:AIR.uTon,uAv:{value:0}},gp=new Float32Array(NG*3),gc=new Float32Array(NG*4),gt=new Float32Array(NG),grain=[...Array(NG)].map(()=>({vie:0}));let gn=0;
@@ -548,12 +547,12 @@ if(l>.0007){float j=al(gl_FragCoord.xy)-.5,n=1.;for(int i=1;i<6;i++){vec4 q=text
 vec3 b=texture2D(uP,v,1.).rgb*.35+texture2D(uP,v,2.5).rgb*.35+texture2D(uP,v,4.).rgb*.3;k+=b*uEtal.w*(1.-k);
 k+=uTon*texture2D(uR,v).r*uSol.z*(1.-k*.75);
 float g=dot(k,vec3(.2126,.7152,.0722));k=mix(vec3(g),k,uEtal.y);k=mix(k*uOmb,k*uLum,smoothstep(.05,.75,g));k=clamp(k,0.,1.);k=mix(k,k*k*(3.-2.*k),uEtal.x);
-vec2 e=(v-.5)*vec2(1.05,1.);k*=1.-uEtal.z*smoothstep(.12,.62,dot(e,e)*1.5);gl_FragColor=vec4(k+(al(gl_FragCoord.yx+7.)-.5)/255.,1.);}`);
+gl_FragColor=vec4(k+(al(gl_FragCoord.yx+7.)-.5)/255.,1.);}`);
 const jouer=(m,c)=>{pl.material=m;R.setRenderTarget(c);R.render(sc,oe)};
 return{ok:true,vu:false,U,peindre(vit){R.getDrawingBufferSize(v2);if(toile.width!==v2.x||toile.height!==v2.y){toile.setSize(v2.x,v2.y);const w=Math.max(8,v2.x>>2),h=Math.max(8,v2.y>>2);petit.setSize(w,h);rais.setSize(w,h);U.uRap.value=v2.x/v2.y}
 R.setRenderTarget(toile);R.render(S,cam);
 // place du soleil à l'écran ; hors champ ou voilé, les rayons s'éteignent
-V3.copy(AIR.uSoleil.value).multiplyScalar(500).add(cam.position).project(cam);const devant=V3.z<1,ex=Math.max(0,Math.max(Math.abs(V3.x),Math.abs(V3.y))-1),f=devant?AIR.uHalo.value*Math.max(0,1-ex*1.1)*(AMB.rais??.55):0;U.uSol.value.set(V3.x*.5+.5,V3.y*.5+.5,f);
+V3.copy(AIR.uSoleil.value).multiplyScalar(500).add(cam.position).project(cam);const devant=V3.z<1,ex=Math.max(0,Math.max(Math.abs(V3.x),Math.abs(V3.y))-1),f=devant?AIR.uHalo.value*Math.max(0,1-ex*1.1)*(AMB.rais??.22):0;U.uSol.value.set(V3.x*.5+.5,V3.y*.5+.5,f);
 if(vit>0){const s=Math.sin(cap),co=Math.cos(cap),t=tan(idx),a=s*vx+co*vl,b=co*vx-s*vl;V3.set(a,(a*t.x+b*t.z)*t.y,b).normalize().multiplyScalar(200).add(cam.position).project(cam);U.uFuite.value.set(borne(V3.x*.5+.5,-.2,1.2),borne(V3.y*.5+.5,.1,.9))}U.uVit.value=vit;
 const au=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;jouer(m1,petit);if(f>.01)jouer(m2,rais);else U.uSol.value.z=0;jouer(m3,null);R.shadowMap.autoUpdate=au},
 regler(){const[c,s,vi,ec,o,h]=AMB.etal||[.22,1.06,.3,.35,'#f4f8ff','#fffaf0'];U.uEtal.value.set(c,s,vi,ec);const q=new T.Color();q.set(o);U.uOmb.value.set(q.r,q.g,q.b);q.set(h);U.uLum.value.set(q.r,q.g,q.b)},
