@@ -254,12 +254,12 @@ if(uNuage>0.){vec3 w=lieu();float o=texture2D(uBruit,(w.xz-uSoleil.xz/max(uSolei
 float s=max(dot(vVue/d,normalize((viewMatrix*vec4(uSoleil,0.)).xyz)),0.);vec3 voile=min(fogColor+uTon*(pow(s,7.)*.16+pow(s,60.)*.3)*uHalo,1.);
 gl_FragColor.rgb=mix(gl_FragColor.rgb,voile,1.-exp(-fogDensity*fogDensity*d*d));}
 #endif`;
-const P=T.Material.prototype,neutre=()=>{},copie=P.copy;P.copy=function(m){copie.call(this,m);if(m.grain)this.grain=m.grain;if(m.miroir)this.miroir=m.miroir;return this};
+const P=T.Material.prototype,neutre=()=>{},copie=P.copy;P.copy=function(m){copie.call(this,m);if(m.grain)this.grain=m.grain;if(m.miroir)this.miroir=m.miroir;if(m.sale){this.sale=m.sale;this.avant=m.avant}return this};
 // proximité écrite dans l'opacité des matières pleines
 const proche=(s,m)=>{if(m.transparent||m.isMeshDepthMaterial||m.isMeshDistanceMaterial)return;const i=s.fragmentShader.lastIndexOf('}'),v=m.voiture?'.05':m.fog===false?'.12':'.1+.9/(1.+length(vVue)*.125)';s.uniforms.uPasse=AIR.uPasse;// dans le miroir, l'opacité dit seulement si quelque chose est là, et s'efface avec la distance
 s.fragmentShader='uniform float uPasse;\n'+s.fragmentShader.slice(0,i)+(m.fog===false&&!m.voiture?'gl_FragColor.a=uPasse>0.?1.:'+v+';':'\n#ifdef USE_FOG\nif(uPasse>0.){float z=smoothstep(uPasse,uPasse*.6,length(vVue));gl_FragColor=vec4(gl_FragColor.rgb*z,z);}else gl_FragColor.a='+v+';\n#endif\n')+'}'};
 Object.defineProperty(P,'onBeforeCompile',{configurable:true,get(){const m=this;return(s,q)=>{(m.avant||neutre).call(m,s,q);if(m.isShaderMaterial)return;proche(s,m);if(m.fog===false)return;Object.assign(s.uniforms,AIR);s.fragmentShader=(m.grain&&RICHE?'#define GRAIN '+m.grain+'\n':'')+(m.sombre?'#define OCC\n':'')+(m.miroir?'#define MIROIR '+m.miroir+'\n':'')+s.fragmentShader}},set(f){this.avant=f}});
-P.customProgramCacheKey=function(){return(this.avant||'')+'|'+(RICHE?this.grain||0:0)+(this.transparent?'t':'')+(this.voiture?'v':'')+(this.sombre||0)+(this.miroir||0)}
+P.customProgramCacheKey=function(){return(this.avant||'')+'|'+(RICHE?this.grain||0:0)+(this.transparent?'t':'')+(this.voiture?'v':'')+(this.sale||'')+(this.sombre||0)+(this.miroir||0)}
 // ombres douces : nettes au contact, de plus en plus fondues à mesure que l'objet est haut ; elles s'effacent au bord de la zone éclairée
 {const a=K.shadowmap_pars_fragment,i=a.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'),j=a.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )',i);K.shadowmap_pars_fragment=a.slice(0,i)+`#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
 {float z=shadowCoord.z,t=1./shadowMapSize.x,an=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2831853,b=0.,n=0.;vec2 d=vec2(cos(an),sin(an)),u=shadowCoord.xy;const mat2 G=mat2(-.7373688,.6754903,-.6754903,-.7373688);
@@ -1601,14 +1601,77 @@ const fUni=(texte,fond,k)=>{const e=document.createElement('canvas');e.width=512
 const DISQUES=(()=>{const e=document.createElement('canvas');e.width=e.height=64;const c=e.getContext('2d'),g=c.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,.2)');g.addColorStop(.25,'rgba(150,150,150,.95)');g.addColorStop(.6,'rgba(120,120,120,.9)');g.addColorStop(.88,'rgba(80,80,80,.9)');g.addColorStop(.96,'rgba(210,210,210,.9)');g.addColorStop(1,'rgba(210,210,210,0)');c.fillStyle=g;c.fillRect(0,0,64,64);
 const m=new T.MeshLambertMaterial({map:new T.CanvasTexture(e),transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}),q=new T.CircleGeometry(1,24);q.rotateY(Math.PI/2);return[0,1,2,3].map(()=>new T.Mesh(q,m))})();
 const recents=[];function modeleDe(v){const avant=V,type=VOITURES.indexOf(v);V=v;v.forme=FORMES[type];if(!v.modele)v.modele=fabriquer(type,v.forme);V=avant;
-const i=recents.indexOf(v);if(i>=0)recents.splice(i,1);recents.push(v);for(let n=0;recents.length>5&&n<recents.length;){const q=recents[n];if(q===V||q===v||rivaux.some(r=>r.v===q)){n++;continue}recents.splice(n,1);for(const m of[...q.modele.caisse,...q.modele.roues.flatMap(r=>r.children)]){m.geometry.dispose();if(m.material.map&&m.material!==VITRE){m.material.map.dispose();m.material.dispose()}}q.modele=q.maquette=null}return v.modele}
+const i=recents.indexOf(v);if(i>=0)recents.splice(i,1);recents.push(v);for(let n=0;recents.length>5&&n<recents.length;){const q=recents[n];if(q===V||q===v||rivaux.some(r=>r.v===q)){n++;continue}recents.splice(n,1);for(const m of[...q.modele.caisse,...q.modele.roues.flatMap(r=>r.children)]){m.geometry.dispose();if(m.material.map&&m.material.map!==VITRE.map){m.material.map.dispose();m.material.dispose()}else if(m.material.unique)m.material.dispose()}q.modele=q.maquette=null}return v.modele}
 function habiller(){modeleDe(V);const F=V.forme;
 caisse.clear();for(const m of[...V.modele.caisse,...halosAr,...halosAv,TRINGLES])caisse.add(m);roues.forEach((r,n)=>{r.clear();const x=n%2?-1:1;r.position.set(x*(F.l-.1),F.r,F.ess[n>>1]);r.add(V.modele.roues[n],DISQUES[n]);DISQUES[n].position.x=x*.1;DISQUES[n].scale.setScalar(F.r*.63)});DISQUES[0].material.color.set(F.jante).convertSRGBToLinear();marquer(auto);chausser()}
 function chausser(){const m=V.modele&&V.modele.hiver;if(m)for(const k of m)k.visible=GOMMES[k.sorte].etat(VOITURES.indexOf(V))===2}
-const SALE={value:0},TERRE_C={value:lin('#7d5c3c')};let couleurSale=lin('#7d5c3c');
-function salissable(p){const m=new T.MeshPhysicalMaterial(p);m.onBeforeCompile=q=>{q.uniforms.sale=SALE;q.uniforms.terreC=TERRE_C;q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLieu;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLieu=position;');
-q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vLieu;uniform float sale;uniform vec3 terreC;float crasse;\n'+bruitGLSL).replace('#include <map_fragment>','#include <map_fragment>\n{float n=vn(vLieu.zy*vec2(5.,7.))*.6+vn(vLieu.zy*vec2(19.,23.)+vLieu.x*9.)*.4,bas=1.-smoothstep(.2,1.15,vLieu.y),dos=smoothstep(-1.2,-1.95,vLieu.z);crasse=clamp(sale*(.12+bas*1.05+dos*.55)*(.35+1.25*n),0.,.9);diffuseColor.rgb=mix(diffuseColor.rgb,terreC*(.75+.5*n),crasse);}').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,1.,crasse);')};return m}
-const tr0=()=>BORD==='croute';function salir(dt){const av=Math.abs(v),q=PNEU[surfRoue[2]];if(q.meuble&&av>4){SALE.value=Math.min(1,SALE.value+dt*av*(surfRoue[2]==='boue'?.0022:NORD||tr0()?.0005:.0011));couleurSale.set(surfRoue[2]==='boue'?'#54402b':surfRoue[2]==='herbe'?'#6b5a3a':q.poudre).convertSRGBToLinear();TERRE_C.value.lerp(couleurSale,Math.min(1,dt*.25))}else if(AMB.pluie||surfRoue[2]==='humide')SALE.value=Math.max(.12*Math.min(1,SALE.value*8),SALE.value-dt*.006)}
+// ═══ SALETÉ ═══ quatre dépôts qui montent séparément : poussière (voile fin), boue (éclaboussures), neige tassée, givre ; l'eau les rince en traînées
+// chacun naît là où les roues le projettent (derrière les ailes, bas de caisse, poupe) puis s'étend, au lieu de recouvrir toute la voiture d'un coup
+const DEPOT={value:new T.Vector4()},EAU={value:0},ROUE_S={value:0},POUS_C={value:lin('#b08a62')},BOUE_C={value:lin('#54402b')},ROUE_C={value:lin('#b08a62')};
+const SALE_TETE=`varying vec3 vLieu,vNl;uniform vec4 uDep,uAxe,uPb;uniform vec3 uPous,uBoue,uRouC,uGab;uniform float uEau,uRou;float crasse,epais;
+`+bruitGLSL+`
+// grain dans l'espace : ni étirement ni raccord, quelle que soit l'orientation de la tôle
+float vg(vec3 p){float i=floor(p.z),f=p.z-i;f=f*f*(3.-2.*f);return mix(vn(p.xy+i*17.3),vn(p.xy+(i+1.)*17.3),f);}
+#ifdef SALE_CAISSE
+void depots(inout vec3 k){vec3 p=vLieu,g=p.zyx;float y=p.y,bas=smoothstep(1.,.2,y),cote=smoothstep(uGab.z*.45,uGab.z*.85,abs(p.x));
+vec2 dz=uAxe.xy-p.z;// distance derrière chaque essieu
+vec2 fd=(dz-.68)/vec2(.5,.42);vec2 fan=exp(-fd*fd)*smoothstep(vec2(1.05),vec2(.25),vec2(y)+max(dz-.6,0.)*.25)*cote;vec2 an=vec2(length(vec2(dz.x,y-uGab.x)),length(vec2(dz.y,y-uGab.x)))-uGab.y;vec2 lev=exp(-an*an*90.)*cote;
+float jet=max(fan.x,fan.y),arc=max(lev.x,lev.y),cul=smoothstep(uAxe.z+.32,uAxe.z-.04,p.z),nez=smoothstep(uAxe.w-.35,uAxe.w+.05,p.z),plat=max(vNl.y,0.);
+float n1=vg(g*vec3(2.3,3.1,2.7)),n2=vg(g*vec3(8.,11.,9.)+3.7),n3=vg(g*vec3(27.,33.,29.)+9.1),n4=vg(g*vec3(74.,81.,77.)),coule=smoothstep(.3,.75,vn(vec2(p.x*17.+p.z*23.,y*1.6)))*uEau;
+// poussière : voile continu, plus dense au bas et sur la poupe, que l'eau fait couler
+float ep=.03+.4*bas*bas+.6*jet+.3*arc+.8*cul*mix(.3,1.,smoothstep(1.05,.4,y))+.17*plat+.22*nez*bas;
+float po=(1.-exp(-2.8*uDep.x*ep*(.25+.95*n1+.5*n2)))*(.8+.2*n4)*(1.-.75*coule);po=min(po,.86);k=mix(k,uPous*(.72+.22*n2+.16*n4),po);
+// boue : gouttes d'abord éparses, qui se rejoignent en plaques épaisses
+float eb=.95*jet+.5*arc+.62*cul*(.35+.65*bas)+.4*bas*bas+.3*nez*bas,tb=uDep.y*eb*1.7-coule*.12,gr=n3*.5+n2*.32+n4*.18,bo=smoothstep(0.,.07,tb-gr*1.02-.05);
+k=mix(k,uBoue*(.6+.55*n4)*mix(1.,.62,uEau),bo*.96);
+// neige : elle se tasse au bord des ailes, sous les portes et sur la poupe, en paquets à bord net
+float en=1.*arc+.62*jet+.8*cul*(.3+.7*bas)+.42*bas*bas+.35*nez*bas+.12*plat,tn=uDep.z*en*1.75,gn=n2*.52+n1*.2+n3*.28,ne=smoothstep(0.,.13,tn-gn*1.02-.05);
+// givre : pellicule bleutée et cristalline, plus forte sur les arêtes exposées
+float gi=uDep.w*(.25+.45*nez+.4*plat+.3*bas)*smoothstep(.25,.8,n3*.55+n4*.45)*.75;
+k=mix(k,vec3(.66,.76,.86),gi);k=mix(k,mix(vec3(.6,.69,.8),vec3(.86,.9,.95),smoothstep(0.,.45,tn-gn)),ne*.97);
+crasse=1.-(1.-po)*(1.-bo)*(1.-ne)*(1.-gi*.6);epais=bo*(.4+.6*smoothstep(0.,.5,tb-gr))*(.7+.3*n4)+ne*(.55+1.1*smoothstep(0.,.6,tn-gn))+gi*.08;}
+#elif defined(SALE_VITRE)
+void depots(inout vec3 k){vec3 p=vLieu,g=p.zyx;float n1=vg(g*vec3(3.,4.,3.4)),n3=vg(g*vec3(31.,37.,34.)),n4=vg(g*vec3(84.,90.,87.)),av=step(.25,vNl.z),ar=step(.25,-vNl.z);
+// balayage des essuie-glaces : un arc propre à l'arrière, deux à l'avant
+vec2 a=vec2(length(vec2(p.z,p.y)-uPb.xy),length(vec2(p.z,p.y)-uPb.zw));float b1=min(length(vec2(p.x+.34,a.x)),length(vec2(p.x-.22,a.x))),net=av*smoothstep(.52,.47,b1)*smoothstep(.03,.07,a.x)+ar*smoothstep(.5,.45,length(vec2(p.x,a.y)))*smoothstep(.06,.1,a.y)*.9;
+float bas=av>.5?smoothstep(.35,0.,a.x):ar>.5?smoothstep(.4,0.,a.y):smoothstep(1.3,.9,p.y),bord=1.-net;
+float po=(1.-exp(-1.5*uDep.x*(.16+.6*ar+.55*bas)*(.6+.8*n1)))*bord*(1.-.6*uEau*smoothstep(.3,.7,n3)),bo=smoothstep(0.,.06,uDep.y*(.45+.5*bas)*bord-n3*.7-n4*.3-.12),ne=smoothstep(0.,.1,uDep.z*(.2+1.1*bas*bas)*bord-n1*.35-n3*.35-.1),gi=min(1.,uDep.w*1.3*bord*(.25+.9*bas))*smoothstep(.2,.75,n3*.5+n4*.5);
+k=mix(k,uPous*(.75+.3*n4),min(po,.72));k=mix(k,uBoue*mix(.7,.4,uEau),bo*.95);k=mix(k,vec3(.7,.78,.87),gi*.7);k=mix(k,vec3(.84,.89,.95),ne);crasse=1.-(1.-min(po,.72))*(1.-bo)*(1.-ne)*(1.-gi*.7);epais=0.;}
+#elif defined(SALE_ROUE)
+void depots(inout vec3 k){vec3 p=vLieu;float ray=length(p.yz)/uGab.x,a=atan(p.y,p.z),n1=vn(vec2(a*6.+p.x*4.,ray*9.)),n3=vn(vec2(a*17.,ray*21.+p.x*30.)),gomme=smoothstep(.62,.72,ray),bande=smoothstep(.93,.99,ray);
+// le pneu prend aussitôt la couleur du sol et la perd sur le dur ; la jante, elle, garde ce qui s'y dépose
+float sol=uRou*(.45+.5*n1)*mix(.62,1.,bande)*gomme,jante=(1.-exp(-2.6*(uDep.x*.7+uDep.y)*(.4+.9*n1)))*(1.-gomme),ne=smoothstep(0.,.15,uDep.z*(1.15-.5*smoothstep(.1,.5,ray))-n1*.55-n3*.45)*(1.-gomme);
+k=mix(k,uRouC*(.8+.3*n3),min(sol,.88));k=mix(k,mix(uPous,uBoue,uDep.y/(uDep.x+uDep.y+.01)),min(jante,.8));k=mix(k,vec3(.82,.88,.94),ne*.9);crasse=max(min(sol,.88),max(jante*.8,ne));epais=0.;}
+#endif
+`;
+// genre : CAISSE, VITRE ou ROUE ; F donne la place des essieux et des vitres
+function salir1(m,genre,F){if(m.sale)return m;m.sale=genre;const u={uDep:DEPOT,uEau:EAU,uRou:ROUE_S,uPous:POUS_C,uBoue:BOUE_C,uRouC:ROUE_C,uAxe:{value:new T.Vector4(F.ess[0],F.ess[1],F.arr,F.av)},uGab:{value:new T.Vector3(F.r,F.ar,F.l)},uPb:{value:new T.Vector4(F.cab[0][0],F.cab[0][1],F.cab[3][0],F.cab[3][1])}};
+m.onBeforeCompile=q=>{Object.assign(q.uniforms,u);q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLieu,vNl;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLieu=position;vNl=normal;');
+q.fragmentShader='#define SALE_'+genre+'\n'+q.fragmentShader.replace('#include <common>','#include <common>\n'+SALE_TETE).replace('#include <color_fragment>','#include <color_fragment>\ncrasse=epais=0.;if(uDep.x+uDep.y+uDep.z+uDep.w+uRou>.002)depots(diffuseColor.rgb);')
+.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,mix(.93,.5,uEau),crasse);').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor*=1.-crasse;')
+// la boue et la neige ont une épaisseur : leurs bords accrochent la lumière
+.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n#ifdef SALE_CAISSE\n{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),rga=cross(sy,normal),rgb1=cross(normal,sx);float dt=dot(sx,rga)*faceDirection;normal=normalize(abs(dt)*normal-sign(dt)*clamp(dFdx(epais),-.6,.6)*.011*rga-sign(dt)*clamp(dFdy(epais),-.6,.6)*.011*rgb1);}\n#endif')
+.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance*=1.-crasse*.75;').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef CLEARCOAT\nmaterial.clearcoat*=1.-crasse;\n#endif')};return m}
+const propre=()=>{DEPOT.value.set(0,0,0,0);EAU.value=ROUE_S.value=0;teinterDisques()};
+function teinterDisques(){if(!V||!V.forme)return;const c=DISQUES[0].material.color.set(V.forme.jante).convertSRGBToLinear(),d=DEPOT.value;c.lerp(POUS_C.value,Math.min(.7,d.x*.8)).lerp(BOUE_C.value,Math.min(.6,d.y*.7));if(d.z>.05)c.lerp(NEIGE_C,Math.min(.7,d.z*.8))}
+const NEIGE_C=lin('#e6edf5'),teinteS=new T.Color();
+// dépôt par mètre parcouru : [poussière, boue, neige, givre] ; il ralentit à mesure que la couche s'épaissit, pour progresser jusqu'au dernier tour
+const DEPOSE={terre:[2.3,.15,0,0],gravier:[2,.1,0,0],sable:[2.4,0,0,0],dune:[5,0,0,0],roche:[1,0,0,0],sel:[1.5,0,0,0],croute:[3.4,0,0,0],mouille:[.5,1.3,0,0],boue:[.2,7,0,0],herbe:[.7,1.6,0,0],neige:[0,0,2,.6],poudreuse:[0,0,7,1.2],glace:[0,0,.35,3],humide:[0,.35,0,0],eau:[0,0,0,0]},BOUES={boue:'#4e3a26',herbe:'#594a2c',mouille:'#8d7850',terre:'#6a452c',gravier:'#6b5c48',humide:'#4b4740'};
+const monter=(d,g)=>d+(1-d)*(1-Math.exp(-g));
+function salir(dt){const av=Math.abs(v),D=DEPOT.value,pluie=AMB.pluie?1:0;let meuble=0;
+EAU.value+=((pluie||surfRoue[2]==='humide'||surfRoue[2]==='eau'?1:0)-EAU.value)*Math.min(1,dt*.5);
+// suivre une voiture de près, c'est rouler dans son nuage
+let sillage=1;if(enCourse&&av>8)for(const q of rivaux){const dx=q.x-x,dz=q.z-z,l=Math.hypot(dx,dz);if(l<16&&l>2&&(dx*Math.sin(cap)+dz*Math.cos(cap))/l>.8)sillage=1.8}
+if(av>3)for(let n=0;n<4;n++){if(appuis[n]<.6)continue;const nom=surfRoue[n],e=DEPOSE[nom],q=PNEU[nom];if(q.meuble)meuble+=.25;if(!e)continue;const m=av*dt*.25*1e-4*(1+Math.min(2,Math.abs(derapage[n]))*.45+Math.min(1,patineR[n])*.8)*sillage;
+const mouille=pluie&&nom!=='humide'&&nom!=='boue'&&e[0]>0,p=mouille?e[0]*.25:e[0],b=mouille?e[1]+e[0]*1.4:e[1];
+if(p){const a=D.x;D.x=monter(D.x,p*m);POUS_C.value.lerp(teinteS.set(q.poudre||'#b08a62').convertSRGBToLinear().multiplyScalar(.6),Math.min(1,(D.x-a)/Math.max(D.x,.01)*1.6))}
+if(b){const a=D.y;D.y=monter(D.y,b*m);BOUE_C.value.lerp(teinteS.set(BOUES[nom]||'#54402b').convertSRGBToLinear(),Math.min(1,(D.y-a)/Math.max(D.y,.01)*1.6))}
+if(e[2])D.z=monter(D.z,e[2]*m);if(e[3])D.w=monter(D.w,e[3]*m)}
+// la pluie rince, la neige se détache sur le dur, un choc ou une réception en fait tomber
+if(pluie||EAU.value>.5){D.x*=1-dt*.012*EAU.value;D.y*=1-dt*.004*EAU.value}if(!meuble&&av>8){D.z*=1-dt*.012;D.w*=1-dt*.004}if(atterri){D.z*=1-.12*atterri;D.y*=1-.05*atterri}
+if(AMB.flocons)D.w=monter(D.w,dt*.0015);
+if(meuble&&av>2){const nom=surfRoue[2],q=PNEU[nom];ROUE_C.value.lerp(teinteS.set(BOUES[nom]&&(pluie||nom==='boue'||nom==='mouille')?BOUES[nom]:q.poudre||'#b08a62').convertSRGBToLinear().multiplyScalar(.85),Math.min(1,dt*1.5));ROUE_S.value+=(meuble-ROUE_S.value)*Math.min(1,dt*av*.03)}else ROUE_S.value*=1-Math.min(1,dt*av*(EAU.value>.5?.012:.006));
+if(image%20===0)teinterDisques()}
 // halos des feux et faisceau des phares sur la route
 const halo=(()=>{const e=document.createElement('canvas');e.width=e.height=64;const c=e.getContext('2d'),g=c.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,64,64);return new T.CanvasTexture(e)})();
 const eclat=k=>new T.SpriteMaterial({map:halo,color:k,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,fog:false,toneMapped:false}),HALO_AR=eclat('#ff2a12'),HALO_AV=eclat('#ffe9c0');
@@ -1622,7 +1685,7 @@ const halosAr=[0,1].map(()=>new T.Sprite(HALO_AR)),halosAv=[0,1].map(()=>new T.S
 function eclairer(){const nuit=AMB.nuit??(AMB.pluie?1:AMB===AMBIANCES[2]?.6:0),F=V.forme,haut=V===VOITURES[2];HALO_AR.opacity=(freine?.34:0)+nuit*.07;HALO_AV.opacity=nuit*.7;faisceau.material.opacity=nuit*.5;faisceau.visible=nuit>0;faisceau.position.y=.09;faisceau.rotation.x=-Math.atan(((solRoue[0]+solRoue[1])-(solRoue[2]+solRoue[3]))/2/(F.ess[0]-F.ess[1]));
 [0,1].forEach(n=>{const q=n?1:-1,a=halosAr[n],b=halosAv[n];a.position.set(q*(haut?.68:.55),F.haut[0][1]-(haut?.13:.1),F.arr-.2);a.scale.setScalar(freine?.62:.42);b.position.set(q*(haut?.6:.57),F.haut[F.haut.length-1][1]-(haut?.17:.1),F.av+.3);b.scale.setScalar(.9);const k=cones[n];k.visible=nuit>.3;k.position.set(b.position.x,b.position.y,F.av+.1);k.rotation.set(.045,q*.03,0)});cones[0].material.uniforms.f.value=nuit*.26}
 function fabriquer(type,F){const l=[],o=(g,m,x=0,y=0,z=0)=>{const q=new T.Mesh(g,m);q.position.set(x,y,z);q.castShadow=true;l.push(q);return q},b=(m,w,h,p,x,y,z)=>o(B(w,h,p),m,x,y,z),noir=NOIR();
-const laque=salissable({map:livree(V,F,type),roughness:.42,metalness:.12,clearcoat:.9,clearcoatRoughness:.06,envMapIntensity:.85,side:T.DoubleSide}),peinture=k=>mat(k,.32,.15),toitM=peinture(V.t),laqueUnie=()=>peinture(V.a),montant=type===2||type>2&&type!==14?peinture(type===10||type===12?V.t:V.a):mat('#101215',.25,.2),deco=peinture(V.c),bavette=mat('#'+new T.Color(V.c).multiplyScalar(.55).getHexString(),.8,0),metal=mat('#a9adb1',.35,.85),plast=mat('#222427',.6);
+const laque=salir1(new T.MeshPhysicalMaterial({map:livree(V,F,type),roughness:.42,metalness:.12,clearcoat:.9,clearcoatRoughness:.06,envMapIntensity:.85,side:T.DoubleSide}),'CAISSE',F),peinture=k=>mat(k,.32,.15),toitM=peinture(V.t),laqueUnie=()=>peinture(V.a),montant=type===2||type>2&&type!==14?peinture(type===10||type===12?V.t:V.a):mat('#101215',.25,.2),deco=peinture(V.c),bavette=mat('#'+new T.Color(V.c).multiplyScalar(.55).getHexString(),.8,0),metal=mat('#a9adb1',.35,.85),plast=mat('#222427',.6);
 o(coque(F),laque);b(noir,F.l*1.5,.22,F.av-F.arr-.5,0,F.bas+.14,.05);{const z0=F.ess[1]-F.ar,z1=F.ess[0]+F.ar,h=Math.min(F.r+F.ar+.02,lisse(F.haut)(z0)-.07,lisse(F.haut)(z1)-.07);b(noir,(F.l-.4)*2,h-F.bas,z1-z0,0,(h+F.bas)/2,(z0+z1)/2)}
 for(const s of[-1,1])for(const z of F.ess){const g=new T.CylinderGeometry(F.ar,F.ar,.42,18,1,true,0,Math.PI);g.rotateZ(Math.PI/2);const m=o(g,mat('#0b0b0c',.95,0,{side:T.DoubleSide}),s*(F.l-.24),F.r,z);m.castShadow=false;m.scale.y=Math.min(1,(lisse(F.haut)(z+(z>0?.12:-.12))-.05-F.r)/F.ar)}
 // habitacle : le même galbe sert à la tôle et aux vitres
@@ -1704,13 +1767,15 @@ g.updateMatrixWorld(true);const lots=new Map();g.traverse(k=>{if(!k.isMesh)retur
 const f=new T.Group();for(const[m,li]of lots){const k=new T.Mesh(souder(li),m);k.castShadow=m===caout;f.add(k)}return f});
 const parM=new Map();for(const m of l){m.updateMatrix();const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrix);const q=parM.get(m.material)||parM.set(m.material,{g:[],o:false}).get(m.material);q.g.push(g);q.o=q.o||m.castShadow}
 const cintre=g=>{const p=g.attributes.position,n=g.attributes.normal,q=new T.Vector3(),fa=type===2?.07:.17,fr=type===2?.05:.13;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),av=z>0,L=.55,t=Math.max(0,Math.min(1,av?(z-F.av+.42)/L:(F.arr+.42-z)/L));if(!t)continue;const k=(av?fa:-fr),r=t*t*(3-2*t),X=Math.abs(x)/F.l,f=k*X**2.3*r,fx=k*2.3*X**1.3/F.l*Math.sign(x)*r,fz=k*X**2.3*6*t*(1-t)/L*(av?1:-1);p.setZ(i,z-f);const nz=n.getZ(i)/(1-fz);q.set(n.getX(i)+fx*nz,n.getY(i),nz).normalize();n.setXYZ(i,q.x,q.y,q.z)}return g};
-const unis=[...parM].map(([mt,q])=>{const m=new T.Mesh(cintre(souder(q.g)),mt);m.castShadow=q.o&&![VITRE,PHARE,FEU,RECUL].includes(mt);return m});
+// chaque voiture a ses propres copies : la saleté connaît la place de ses roues et de ses vitres
+const copies=new Map(),aSoi=(mt,genre)=>{const c=copies.get(genre)||copies.set(genre,new Map()).get(genre);if(!c.has(mt)){const k=mt.clone();k.linaire=mt.linaire;k.unique=1;c.set(mt,salir1(k,genre,F))}return c.get(mt)};
+const unis=[...parM].map(([mt,q])=>{const m=new T.Mesh(cintre(souder(q.g)),mt===VITRE?aSoi(mt,'VITRE'):mt===PHARE||mt===FEU?salir1(mt,'CAISSE',F):mt===RECUL||mt.sale||!mt.isMeshStandardMaterial?mt:aSoi(mt,'CAISSE'));m.castShadow=q.o&&![VITRE,PHARE,FEU,RECUL].includes(mt);return m});
 const pose=(l,h,p,x,a,dr)=>{const g=B(l,h,p);g.translate(0,rr+dr,0);g.rotateX(a);g.translate(x,0,0);return g},gomme=[],clou=[];
 for(let n=0;n<22;n++){const a=n/22*Math.PI*2;for(const[x,d]of[[-.083,0],[0,.5],[.083,0]]){gomme.push(pose(.062,.026,.05,x,a+d*.285,.004));if((n+(x>0))%2)clou.push(pose(.014,.02,.014,x+(n%4<2?.014:-.014),a+d*.285,.018))}}
 // sable : larges palettes en chevron qui creusent le sol
 const pale=[];for(let n=0;n<13;n++){const a=n/13*Math.PI*2;for(const s of[-1,1])for(const[x,d,l]of[[.026,.09,.055],[.074,0,.05]])pale.push(pose(l,.036,.034,s*x,a+d,.007))}
 const gG=souder(gomme),gC=souder(clou),gS=souder(pale),hiver=[];for(const g of R4)for(const[ge,m,so]of[[gG,caout,0],[gC,mat('#d9dde0',.3,.9),0],[gS,caout,1]]){const k=new T.Mesh(ge,m);k.sorte=so;k.visible=false;g.add(k);hiver.push(k)}
-return{caisse:unis,roues:R4,hiver}}
+for(const g of R4)for(const k of g.children)k.material=aSoi(k.material,'ROUE');return{caisse:unis,roues:R4,hiver}}
 // ═══ CONDUITE ═══ masse unitaire : les forces sont des accélérations (m/s²)
 const PESANTEUR=20,PAS=1/120;
 // mu : adhérence ; pic : angle de dérive du maximum (rad) ; reste : adhérence conservée en glisse ; frot : traînée ; amp/pas : relief (m)
@@ -1850,7 +1915,7 @@ const adherence=(q,reste)=>q<1?courbe(q):reste+(1-reste)/(1+(q-1)**2*2);
 const PN={x:0,y:0,q:0};function pneu(u,vL,al,s,max,lim=2.6){const gx=(u-vL)/Math.max(Math.abs(vL),Math.abs(u)*.5,3)/(s.pic*.75),qx=borne(gx,-lim,lim),qy=al/s.pic,d=Math.hypot(qx,qy)+1e-6,g=Math.hypot(gx,qy),f=(adherence(g,s.reste)+(s.meuble&&g>1?.05*Math.min(g-1,1.6):0))*max;PN.x=f*qx/d;PN.y=-f*qy/d;PN.q=Math.hypot(gx,qy);return PN}
 // couple moteur selon le régime : creux en bas, plateau, chute au rupteur
 const couple=q=>q>1.04?0:q>.93?1-(q-.93)*3:Math.min(1,.62+q*.85);
-function depart(){camCap=null;x=pts[0].x;z=pts[0].z;const t=tan(0);cap=capm=Math.atan2(t.x,t.z);dir=v=vx=vl=lacet=ax=ay=0;idx=0;avance=0;tour=1;temps=0;loin=0;parti=false;course={glisse:0,dehors:0,chocs:0};tours=[];debut=0;arret=0;SALE.value=0;if(enCourse)grille6();asseoir();effacerTraces();reparer()}
+function depart(){camCap=null;x=pts[0].x;z=pts[0].z;const t=tan(0);cap=capm=Math.atan2(t.x,t.z);dir=v=vx=vl=lacet=ax=ay=0;idx=0;avance=0;tour=1;temps=0;loin=0;parti=false;course={glisse:0,dehors:0,chocs:0};tours=[];debut=0;arret=0;propre();if(enCourse)grille6();asseoir();effacerTraces();reparer()}
 // pose la voiture à l'équilibre sur ses quatre roues
 function asseoir(){const F=V.forme;let s=0,av=0,ar=0;for(let n=0;n<4;n++){placerRoue(n,F);const r=relever(roueX[n],roueZ[n]);solRoue[n]=r.h;surfRoue[n]=r.surf;s+=r.h/4;if(n<2)av+=r.h/2;else ar+=r.h/2;appuis[n]=PESANTEUR/4}
 axL=0;corpsY=s;tang=(av-ar)/(F.ess[0]-F.ess[1]);roul=corpsV=tangV=roulV=0;chaleur.fill(.4);rapport=0;regime=.15;coupure=0;braquage=0;patine=turbo=0;derapage.fill(0);roueU.fill(vx);derive.fill(0);patineR.fill(0);dernieres.fill(null)}
@@ -1966,12 +2031,15 @@ function effets(dt){const F=V.forme,s=Math.sin(cap),c=Math.cos(cap),av=Math.abs(
 if(atterri){chocCam=Math.max(chocCam,atterri*.55);for(let n=0;n<4;n++){const q=PNEU[surfRoue[n]];for(let i=0;i<(q.meuble?5:2);i++)souffler(roueX[n],solRoue[n]+.12,roueZ[n],(s*vx+c*vl)*.4+hasard(-2.2,2.2),hasard(.3,1.5)*atterri+.2,(c*vx-s*vl)*.4+hasard(-2.2,2.2),q.meuble?q.poudre:'#c9c6bf',hasard(.5,.9),hasard(.6,1.1),(q.meuble?.5:.2)*atterri+.05)}atterri=0}for(let n=0;n<4;n++){const sf=PNEU[surfRoue[n]],ar=n>1,gl=Math.min(2,Math.abs(derapage[n])),spin=Math.min(1,patineR[n]*2),main=ar&&(k.m||k.mt)&&av>3,contact=appuis[n]>.6;
 const f=contact&&av>2.5?(sf.meuble?Math.min(.75,.16+gl*.22+spin*.5+(main?.4:0)):Math.min(.9,Math.max(0,gl-1.15)*.9+(spin>.25?spin*.7:0)+(main?.75:0)+(freine&&av>8&&k.f?.12:0))):0;
 tracer(n,roueX[n],solRoue[n],roueZ[n],c,-s,f,sf.meuble);if(!contact)continue;const wx=roueX[n]-s*.3,wz=roueZ[n]-c*.3,y=solRoue[n]+.18,bx=(s*vx+c*vl),bz=(c*vx-s*vl);
-if(sf.meuble&&av>5){const force=Math.min(1,av/28+gl*.3+spin*.6);if(Math.random()<dt*(ar?46:12)*force)souffler(wx,y,wz,bx*.28+hasard(-1.2,1.2),hasard(.5,1.7)*force+.3,bz*.28+hasard(-1.2,1.2),sf.poudre,hasard(.55,1),surfRoue[n]==='boue'?.6:hasard(.8,1.5),surfRoue[n]==='boue'?.35:.34*force+.08);
+if(sf.meuble&&av>5){const force=Math.min(1,av/28+gl*.3+spin*.6);if(Math.random()<dt*(ar?46:12)*force){const el=ar?hasard(.55,.93):.28;souffler(wx,y,wz,bx*el+hasard(-1.2,1.2),hasard(.5,1.7)*force+.3,bz*el+hasard(-1.2,1.2),sf.poudre,hasard(.55,1),surfRoue[n]==='boue'?.6:hasard(.8,1.5),surfRoue[n]==='boue'?.35:.3*force+.06)}
 if(ar&&Math.random()<dt*34*force)souffler(wx,y,wz,bx*.35+hasard(-2,2),hasard(1.5,4.5),bz*.35+hasard(-2,2),surfRoue[n]==='herbe'?'#5c5a34':surfRoue[n]==='boue'?'#3d2b1a':BORD==='poudreuse'&&sf!==PNEU.gravier&&sf!==PNEU.terre?'#f3f7fb':SABLE?sf.poudre:'#8d7d68',hasard(.04,.1),.8,1,true)}
 else if(AMB.pluie||surfRoue[n]==='humide'||surfRoue[n]==='eau'){if(av>4&&Math.random()<dt*38)souffler(wx,y,wz,bx*.5+hasard(-.8,.8),hasard(.6,1.6),bz*.5+hasard(-.8,.8),'#dbe4e8',hasard(.4,.7),.55,.26*Math.min(1,av/25))}
-else if(f>.3&&Math.random()<dt*40)souffler(wx,y,wz,bx*.2+hasard(-.6,.6),hasard(.3,.9),bz*.2+hasard(-.6,.6),'#d9d9d6',hasard(.5,.9),.9,.24*f)}salir(dt);const plein=(k.a||k.p>.6)&&!freine;if((pleinAvant&&!plein&&regime>.72||rapport>rapportAvant&&regime>.4&&Math.random()<.35)&&av>10){const F=V.forme;for(const q of F.pots||[.46])for(let n=0;n<4;n++)souffler(x+s*(F.arr-.3-n*.1)+c*q,corpsY+F.bas+.13,z+c*(F.arr-.3-n*.1)-s*q,s*vx*.92,.2,c*vx*.92,n<2?'#fff0b8':'#ff8a2a',.13+n*.03,.07+n*.015,.85)}pleinAvant=plein;rapportAvant=rapport;
+else if(surfRoue[n]==='glace'){const e=Math.min(1,av/30)*.35+gl*.45+spin*.5;if(av>4&&Math.random()<dt*(ar?30:10)*e)souffler(wx,y-.08,wz,bx*.42+hasard(-1.6,1.6),hasard(.6,2.6),bz*.42+hasard(-1.6,1.6),Math.random()<.5?'#f4faff':'#cfe4f2',hasard(.025,.06),hasard(.35,.7),.95,true);
+if(ar&&av>5&&Math.random()<dt*22*e)souffler(wx,y-.05,wz,bx*.3+hasard(-.7,.7),hasard(.2,.7),bz*.3+hasard(-.7,.7),'#e6f1f8',hasard(.4,.8),hasard(.6,1.1),.2*e+.04)}
+else if(f>.3&&Math.random()<dt*40)souffler(wx,y,wz,bx*.2+hasard(-.6,.6),hasard(.3,.9),bz*.2+hasard(-.6,.6),'#d9d9d6',hasard(.5,.9),.9,.24*f)}{const sf=PNEU[surfRoue[2]],pl=NORD?.6:1;// traîne : plus on roule vite et longtemps sur le meuble, plus le nuage s'étale derrière
+traine+=((sf.meuble&&appuis[2]>.6&&surfRoue[2]!=='boue'&&surfRoue[2]!=='mouille'&&!AMB.pluie?borne((av-9)/24,0,1):0)-traine)*Math.min(1,dt*.9);if(traine>.08&&Math.random()<dt*30*traine){const e=hasard(-1.4,1.4),el=hasard(.8,.97);souffler(x-s*1.9+c*e,(solRoue[2]+solRoue[3])/2+.22,z-c*1.9-s*e,(s*vx+c*vl)*el+hasard(-.6,.6),hasard(.25,.8),(c*vx-s*vl)*el+hasard(-.6,.6),sf.poudre,hasard(.7,1.2),hasard(.7,1.2),.46*traine*pl)}}salir(dt);const plein=(k.a||k.p>.6)&&!freine;if((pleinAvant&&!plein&&regime>.72||rapport>rapportAvant&&regime>.4&&Math.random()<.35)&&av>10){const F=V.forme;for(const q of F.pots||[.46])for(let n=0;n<4;n++)souffler(x+s*(F.arr-.3-n*.1)+c*q,corpsY+F.bas+.13,z+c*(F.arr-.3-n*.1)-s*q,s*vx*.92,.2,c*vx*.92,n<2?'#fff0b8':'#ff8a2a',.13+n*.03,.07+n*.015,.85)}pleinAvant=plein;rapportAvant=rapport;
 envoyerTraces();animerGrains(dt)}
-let pleinAvant=false,rapportAvant=0;
+let traine=0,pleinAvant=false,rapportAvant=0;
 // caméra : ressorts sur la position, regard vers la trajectoire réelle quand la voiture glisse
 let camCap=null,camY=0,camR=0,fov=60,secX=0,secY=0,solCam=0,incl=0;
 // ex : course de chaque roue (d, mètres sous la position de repos) et sa vitesse (v). Au sol, la roue suit le terrain ; en l'air, elle descend sous son poids jusqu'à la butée et y rebondit un peu
@@ -2072,7 +2140,7 @@ const DIFFICULTES=[{nom:'Facile',allure:.84,gain:.8,attend:.06},{nom:'Moyen',all
 let difficulte=1;try{const q=localStorage.getItem('r3d-difficulte');if(q!==null&&DIFFICULTES[+q])difficulte=+q}catch(e){}
 let enCourse=false,rivaux=[],compte=0,compteVu=0,piste=null;
 const joueur={p:0,lat:0,vs:0},rondes=n=>n===1?'1er':n+'e';
-const PEINT=new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.15,side:T.DoubleSide});
+const PEINT=new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.15,side:T.DoubleSide}),PEINT_R=PEINT.clone(),F0={ess:[1.27,-1.22],r:.338,ar:.42,l:.9,av:2,arr:-1.82,cab:[[.9,.92],0,0,[-1.6,.97]]};salir1(PEINT,'CAISSE',F0);salir1(PEINT_R,'ROUE',F0);
 // repère de piste : pour chaque point, direction, côté et écart de la trajectoire idéale
 function mesurerPiste(){if(piste&&piste.de===pts)return;const tx=new Float32Array(N),tz=new Float32Array(N),li=new Float32Array(N),an=new Float32Array(N);for(let i=0;i<N;i++){const t=tan(i),l=Math.hypot(t.x,t.z);tx[i]=t.x/l;tz[i]=t.z/l;an[i]=Math.atan2(t.x,t.z);li[i]=(ideal[i][0]-pts[i].x)*tz[i]-(ideal[i][1]-pts[i].z)*tx[i]}
 let l=0;for(let i=0;i<N;i++)l+=Math.hypot(pts[(i+1)%N].x-pts[i].x,pts[(i+1)%N].z-pts[i].z);piste={de:pts,tx,tz,li,an,pas:l/N}}
@@ -2080,7 +2148,7 @@ let l=0;for(let i=0;i<N;i++)l+=Math.hypot(pts[(i+1)%N].x-pts[i].x,pts[(i+1)%N].z
 function creerRival(i,n){const v=VOITURES[i],m=modeleDe(v),F=v.forme,g=new T.Group(),caisseR=new T.Group(),feu=FEU.clone(),propres=[],teindre=(ge,k)=>{const q=ge.clone(),c=new Float32Array(q.attributes.position.count*3);for(let j=0;j<c.length;j+=3){c[j]=k.r;c[j+1]=k.g;c[j+2]=k.b}q.setAttribute('color',new T.BufferAttribute(c,3));return q},unir=l=>{const q=souderC(l);propres.push(q);for(const e of l)e.dispose();return q};
 g.rotation.order=caisseR.rotation.order='YXZ';g.add(caisseR);const unis=[];for(const q of m.caisse){const k=q.material;if(k.map||k.transparent||k===FEU||k===PHARE||k===RECUL){const e=new T.Mesh(q.geometry,k===FEU?feu:k);e.castShadow=q.castShadow;caisseR.add(e)}else unis.push(teindre(q.geometry,k.color))}
 {const e=new T.Mesh(unir(unis),PEINT);e.castShadow=true;caisseR.add(e)}
-const cotes=[0,1].map(q=>{const l=[];m.roues[q].traverse(k=>{if(k.isMesh&&k.sorte===undefined)l.push(teindre(k.geometry,k.material.color))});return unir(l)}),rouesR=[0,1,2,3].map(q=>{const e=new T.Mesh(cotes[q%2],PEINT);e.rotation.order='YXZ';g.add(e);return e});
+const cotes=[0,1].map(q=>{const l=[];m.roues[q].traverse(k=>{if(k.isMesh&&k.sorte===undefined)l.push(teindre(k.geometry,k.material.color))});return unir(l)}),rouesR=[0,1,2,3].map(q=>{const e=new T.Mesh(cotes[q%2],PEINT_R);e.rotation.order='YXZ';g.add(e);return e});
 const ombre=ombreSol.clone();ombre.material=ombreSol.material.clone();ombre.material.opacity=1;marquer(g);S.add(g,ombre);return{i,v,F,g,caisseR,rouesR,ombre,feu,propres,n,reg:{...TRAINS[i],max:v.max0},sols:[0,0,0,0],courses:[0,1,2,3].map(()=>({d:0,v:0}))}}
 function retirerRival(r){S.remove(r.g,r.ombre);for(const q of r.propres)q.dispose();r.feu.dispose();r.ombre.material.dispose()}
 // renvoie vrai si de nouvelles voitures viennent d'entrer dans la scène
@@ -2192,7 +2260,7 @@ $('info').innerHTML='Trois tours contre le chrono. '+(meilleur?'Votre meilleur t
 function montrerEtape(e){[...$('etapes').children].forEach((b,n)=>b.setAttribute('aria-pressed',n===e));[...$('t-cartes').children].forEach((b,n)=>b.hidden=(TRACES[n].etape||0)!==e);if($('verrou'))afficherVerrou()}
 DIFFICULTES.forEach((d,n)=>{const b=document.createElement('button');b.textContent=d.nom;b.onclick=()=>changerNiveau(n);$('niveaux').appendChild(b)});$('voitures').innerHTML='<div id="epoques"></div><div id="v-cartes"></div>';$('traces').innerHTML='<div id="etapes"></div><p id="verrou" hidden></p><div id="t-cartes"></div>';ETAPES.forEach((nom,e)=>{const b=document.createElement('button');b.innerHTML='<small>Étape '+(e+1)+'</small><span>'+nom+'</span><i></i>';b.onclick=()=>montrerEtape(e);$('etapes').appendChild(b)});
 for(const[id,liste,f]of[['traces',TRACES,i=>choisir(i,choixV)],['voitures',VOITURES,i=>choisir(choixT,i)]])liste.forEach((e,i)=>{const b=document.createElement('button');b.className='choix';b.innerHTML=(id==='traces'?apercuTrace(e):'<canvas width="336" height="208"></canvas>')+'<b'+(id!=='traces'&&e.nom.length>10?' class="long"':'')+'>'+e.nom+'</b>'+(id==='traces'?vitrineMedailles(i)+TEMPS_QU_IL_FAIT[i]+sols(e):stats(i));b.onclick=()=>{if(id!=='traces'||i===choixT)return f(i);$('attente').hidden=false;setTimeout(()=>{try{f(i)}finally{$('attente').hidden=true}},40)};$(id==='traces'?'t-cartes':'v-cartes').appendChild(b)});
-for(const id of TIROIRS)$('s-'+id).onclick=()=>{if(id==='garage')dessinerGarage();if(id==='traces')montrerEtape(TRACES[choixT].etape||0);if(id==='voitures')montrerEpoque(choixV/3|0);if(id==='voitures'||id==='garage')SALE.value=0;ouvrir(id);if(id==='garage'&&!$(id).hidden)centrer()};
+for(const id of TIROIRS)$('s-'+id).onclick=()=>{if(id==='garage')dessinerGarage();if(id==='traces')montrerEtape(TRACES[choixT].etape||0);if(id==='voitures')montrerEpoque(choixV/3|0);if(id==='voitures'||id==='garage')propre();ouvrir(id);if(id==='garage'&&!$(id).hidden)centrer()};
 onresize=taille;taille();choisir(0,0);ouvrirMenu();{const l=primesEtapes();if(l.length)verser(l)}
 for(const[cle2,nom]of[['dir','Aide à la direction'],['frein','Freinage automatique'],['stab','Contrôle d’adhérence'],['ligne','Ligne de trajectoire'],['secousses','Secousses caméra'],['fps','Compteur FPS'],['belles','Graphismes élevés'],['haute','Caméra haute'],['vibre','Vibrations'],['libre','Étapes débloquées']]){const b=document.createElement('button');b.className='choix';
 const maj=()=>{b.textContent=nom;b.setAttribute('aria-pressed',A[cle2])};b.onclick=()=>{A[cle2]=!A[cle2];if(cle2==='belles'){niveau=0;qualite=A.belles?netMax:netMin;noter();taille()}try{localStorage.setItem('r3d-aides',JSON.stringify(A))}catch(e){}maj();choisir(choixT,choixV);$('note').textContent='';if(cle2==='vibre'&&A.vibre)$('note').textContent=navigator.vibrate&&navigator.vibrate(150)?'Vibration envoyée. Si tu n’as rien senti, ton navigateur la bloque.':'Ce navigateur ne permet pas de faire vibrer le téléphone.'};maj();$('reglages').appendChild(b)}
@@ -2227,7 +2295,7 @@ mini.setSize(336,208,false);mini.outputEncoding=T.sRGBEncoding;mini.toneMapping=
 salon.add(new T.HemisphereLight(0xffffff,0x444444,.7));const spot=new T.DirectionalLight(0xffffff,2.2);spot.position.set(2,3,4);salon.add(spot);
 function maquette(v){const m=modeleDe(v);if(!v.maquette){const g=v.maquette=new T.Group(),F=v.forme;for(const q of m.caisse)g.add(q.clone());m.roues.forEach((q,n)=>{const w=q.clone();w.position.set((n%2?-1:1)*(F.l-.1),F.r,F.ess[n>>1]);g.add(w)});g.rotation.y=.7}return v.maquette}
 // les aperçus montrent toujours une voiture propre
-function photographier(){const q=SALE.value;SALE.value=0;mini.render(salon,oeil);SALE.value=q}
+function photographier(){const q=DEPOT.value.clone(),e=ROUE_S.value;DEPOT.value.set(0,0,0,0);ROUE_S.value=0;mini.render(salon,oeil);DEPOT.value.copy(q);ROUE_S.value=e}
 let epoque=0;function montrerEpoque(e){epoque=e;[...$('epoques').children].forEach((b,n)=>b.setAttribute('aria-pressed',n===e));[...$('v-cartes').children].forEach((b,n)=>b.hidden=(n/3|0)!==e)}
 EPOQUES.forEach((nom,e)=>{const b=document.createElement('button');b.textContent=nom;b.onclick=()=>montrerEpoque(e);$('epoques').appendChild(b)});montrerEpoque(0);
 // une seule voiture se construit par passage : le menu reste fluide
