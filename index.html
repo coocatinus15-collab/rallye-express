@@ -3533,7 +3533,7 @@ for(let n=0;n<4;n++){const q=A0[8+n];if(Math.abs(solRoue[n]-q)<1)solRoue[n]=q+(s
 // frot : résistance au roulement (m/s²) ; amp : relief (m) ; meuble : le pneu creuse, soulève et marque ; poudre : couleur du nuage ; trace : couleur de la marque au sol
 const PNEU={asphalte:{mu:1.42,lat:1,frein:1,pic:.13,reste:.86,frot:0,amp:.001,nom:'Asphalte'},bosse:{mu:1.3,lat:1,frein:0.98,pic:.14,reste:.86,frot:.1,amp:.009,nom:'Asphalte bosselé'},humide:{mu:1.04,lat:0.99,frein:0.97,pic:.15,reste:.8,frot:.15,amp:.0015,nom:'Asphalte humide'},paves:{mu:1.06,lat:0.98,frein:0.96,pic:.21,reste:.9,frot:.2,amp:.003,nom:'Pavés'},
 terre:{mu:1.01,lat:1,frein:.98,pic:.3,reste:.96,frot:.6,amp:.005,meuble:1,poudre:'#b08a62',nom:'Terre'},gravier:{mu:.91,lat:0.98,frein:1.02,pic:.33,reste:.96,frot:.9,amp:.005,meuble:1,poudre:'#bdb3a0',nom:'Gravier'},neige:{mu:.8,lat:0.98,frein:1.03,trace:[.3,.37,.47],pic:.34,reste:.95,frot:.9,amp:.004,meuble:1,poudre:'#eef3f8',nom:'Neige'},glace:{mu:.56,lat:1,frein:0.94,pic:.24,reste:.92,frot:.05,amp:.001,nom:'Verglas'},poudreuse:{mu:.62,lat:0.98,frein:1.05,trace:[.3,.37,.47],pic:.36,reste:.95,frot:5.4,amp:.01,meuble:1,poudre:'#f3f7fb',nom:'Poudreuse'},boue:{mu:.8,lat:0.99,frein:1.02,trace:[.06,.04,.025],pic:.32,reste:.95,frot:2,amp:.008,meuble:1,poudre:'#5d452e',nom:'Boue'},herbe:{mu:.62,lat:0.98,frein:0.9,pic:.34,reste:.92,frot:5,amp:.011,meuble:1,poudre:'#8a8160',nom:'Herbe'},
-sable:{mu:.84,lat:0.98,frein:1.05,trace:[.22,.13,.07],pic:.33,reste:.96,frot:1.5,amp:.005,meuble:1,poudre:'#e2c491',nom:'Sable mou'},dune:{mu:.7,lat:0.98,frein:1.07,trace:[.22,.13,.07],pic:.36,reste:.95,frot:5,amp:.01,meuble:1,poudre:'#e2c491',nom:'Sable profond'},mouille:{mu:1.06,lat:1,frein:1.02,trace:[.2,.13,.08],pic:.2,reste:.92,frot:.35,amp:.002,meuble:1,poudre:'#c9b488',nom:'Sable mouillé'},sel:{mu:1.12,lat:1,frein:0.99,trace:[.42,.46,.54],pic:.19,reste:.91,frot:.1,amp:.0015,meuble:1,poudre:'#f4f6f8',nom:'Sel dur'},croute:{mu:.86,lat:0.98,frein:1.03,trace:[.42,.46,.54],pic:.31,reste:.94,frot:3.8,amp:.006,meuble:1,poudre:'#f7f8f9',nom:'Croûte de sel'},roche:{mu:1.1,lat:1,frein:0.98,pic:.18,reste:.9,frot:.3,amp:.006,poudre:'#a98474',nom:'Roche'},eau:{mu:.55,lat:1,frein:0.9,pic:.3,reste:.95,frot:13,amp:.006,poudre:'#dbe4e8',nom:'Eau'}};
+sable:{mu:.83,lat:0.98,frein:1.05,trace:[.22,.13,.07],pic:.34,reste:.96,frot:2.9,amp:.005,meuble:1,poudre:'#e2c491',nom:'Sable mou'},dune:{mu:.7,lat:0.98,frein:1.07,trace:[.22,.13,.07],pic:.38,reste:.95,frot:6.8,amp:.01,meuble:1,poudre:'#e2c491',nom:'Sable profond'},mouille:{mu:1.06,lat:1,frein:1.02,trace:[.2,.13,.08],pic:.2,reste:.92,frot:.35,amp:.002,meuble:1,poudre:'#c9b488',nom:'Sable mouillé'},sel:{mu:1.12,lat:1,frein:0.99,trace:[.42,.46,.54],pic:.19,reste:.91,frot:.1,amp:.0015,meuble:1,poudre:'#f4f6f8',nom:'Sel dur'},croute:{mu:.86,lat:0.98,frein:1.03,trace:[.42,.46,.54],pic:.31,reste:.94,frot:3.8,amp:.006,meuble:1,poudre:'#f7f8f9',nom:'Croûte de sel'},roche:{mu:1.1,lat:1,frein:0.98,pic:.18,reste:.9,frot:.3,amp:.006,poudre:'#a98474',nom:'Roche'},eau:{mu:.55,lat:1,frein:0.9,pic:.3,reste:.95,frot:13,amp:.006,poudre:'#dbe4e8',nom:'Eau'}};
 const TRACE_DUR=[.012,.012,.014],TRACE_TERRE=[.09,.055,.03],TRACE_SABLE=[.22,.13,.07],traceDe=s=>s.trace||(s.meuble?SABLE?TRACE_SABLE:TRACE_TERRE:TRACE_DUR);
 // ═══ MONDES DE SABLE ═══ étapes 3 et 4 : teintes du sol, relief, parois et décor de chaque désert
 const rampe=(a,b,q)=>{const t=Math.max(0,Math.min(1,(q-a)/(b-a)));return t*t*(3-2*t)};
@@ -3667,7 +3667,7 @@ let REG=reglage(0);function regler(){REG=reglage(choixV);V.max=REG.max}
 const AIDE={amorti:.68,meuble:1.75,dur:1.36,angle:.6,angleDur:.34,rappel:22};
 const RAPPORTS=[.2,.34,.5,.67,.84,1.03];
 let parti=false,course={glisse:0,dehors:0,chocs:0},x,z,cap,capm,dir,v,idx,avance,tour,temps,actif=false,dernier,record=0,tours=[],debut=0,meilleur=0;
-const souille=[0,0,0,0];let degats=0,tireur=1;let axL=0,pteL=0,vx=0,vl=0,lacet=0,ay=0,ax=0,corpsY=0,corpsV=0,tang=0,tangV=0,roul=0,roulV=0,rapport=0,coupure=0,regime=0,braquage=0,enAir=0,chocCam=0,derapage=[0,0,0,0],patine=0,freine=0,horsRoute=false,roulage=0,turbo=0;
+const souille=[0,0,0,0];let degats=0,tireur=1,gazE=0,drift=0,driftS=1;let axL=0,pteL=0,vx=0,vl=0,lacet=0,ay=0,ax=0,corpsY=0,corpsV=0,tang=0,tangV=0,roul=0,roulV=0,rapport=0,coupure=0,regime=0,braquage=0,enAir=0,chocCam=0,derapage=[0,0,0,0],patine=0,freine=0,horsRoute=false,roulage=0,turbo=0;
 // par roue : vitesse de rotation (en m/s au sol), angle affiché, dérive retardée, patinage
 const MR=.03,roueU=[0,0,0,0],tourne=[0,0,0,0],derive=[0,0,0,0],patineR=[0,0,0,0];
 const courbe=q=>q<1?Math.sin(q*Math.PI/2):0;// montée jusqu'au maximum d'adhérence
@@ -3696,7 +3696,7 @@ const couple=q=>q>1.04?0:q>.93?1-(q-.93)*3:Math.min(1,.74+q*.8);
 function depart(){camCap=null;x=pts[0].x;z=pts[0].z;const t=tan(0);cap=capm=Math.atan2(t.x,t.z);dir=v=vx=vl=lacet=ax=ay=0;chute=0;$('noir').classList.remove('vu');idx=0;avance=0;tour=1;temps=0;loin=0;parti=false;course={glisse:0,dehors:0,chocs:0};tours=[];debut=0;arret=0;propre();if(enCourse)grille6();asseoir();effacerTraces();reparer();souille.fill(0);degats=0}
 // pose la voiture à l'équilibre sur ses quatre roues
 function asseoir(){const F=V.forme;let s=0,av=0,ar=0;for(let n=0;n<4;n++){placerRoue(n,F);const r=relever(roueX[n],roueZ[n]);solRoue[n]=r.h;surfRoue[n]=r.surf;s+=r.h/4;if(n<2)av+=r.h/2;else ar+=r.h/2;appuis[n]=PESANTEUR/4}
-recep=0;axL=0;corpsY=s;tang=(av-ar)/(F.ess[0]-F.ess[1]);roul=corpsV=tangV=roulV=0;chaleur.fill(.4);rapport=0;regime=.15;coupure=0;braquage=0;patine=turbo=0;derapage.fill(0);roueU.fill(vx);derive.fill(0);patineR.fill(0);for(const d of dernieres)d[7]=0;figer()}
+recep=0;axL=gazE=drift=0;corpsY=s;tang=(av-ar)/(F.ess[0]-F.ess[1]);roul=corpsV=tangV=roulV=0;chaleur.fill(.4);rapport=0;regime=.15;coupure=0;braquage=0;patine=turbo=0;derapage.fill(0);roueU.fill(vx);derive.fill(0);patineR.fill(0);for(const d of dernieres)d[7]=0;figer()}
 function placerRoue(n,F){const zi=F.ess[n>>1],xi=(n%2?-1:1)*(F.l-.1),s=Math.sin(cap),c=Math.cos(cap);roueX[n]=x+s*zi+c*xi;roueZ[n]=z+c*zi-s*xi}
 const pn=[0,1,2,3].map(()=>({s:PNEU.asphalte,N:0,max:0}));// un pneu par roue, réemployé à chaque pas
 function simuler(h,gaz,fr,volant,main){const F=V.forme,Tn=REG,cg=Tn.cg,a=F.ess[0]-cg,b=cg-F.ess[1],av=Math.abs(vx);
@@ -3716,7 +3716,7 @@ if(hisse){if(Math.min(solRoue[0],solRoue[1],solRoue[2],solRoue[3])>corpsY-9&&cor
 corpsY+=corpsV*h;tang+=tangV*h;roul+=roulV*h;const plancher=(solRoue[0]+solRoue[1]+solRoue[2]+solRoue[3])/4-(recep>0?.15:.2);if(!hisse&&RAVIN&&!chute&&bordAvant<3&&(bordAvant<0&&Math.max(solRoue[0],solRoue[1])>corpsY+.3&&enAir<h*2||corpsY<plancher-.12)){hisse=1;vx*=.9;chocCam=Math.max(chocCam,.45);sentir(5)}if(corpsY<plancher&&!hisse){if(corpsV<-2.5&&!recep)chocCam=Math.min(1,-corpsV/8);corpsY=plancher;corpsV=Math.max(0,corpsV)}
 tang=borne(tang,-.5,.5);roul=borne(roul,-.4,.4);
 // ── adhérence par roue : une roue très chargée gagne moins qu'elle ne devrait, l'appui aérodynamique plaque à haute vitesse
-for(let n=0;n<4;n++){const q=PNEU[surfRoue[n]],N=appuis[n]>0?(recep>0?Math.min(appuis[n],PESANTEUR*.4):appuis[n])+av*av*Tn.appui/4:0,sens=borne(1.09-.09*N/(PESANTEUR/4),.8,1.08),eau=surfRoue[n]==='humide'?1-borne((av-22)/200,0,.12):1,w=pn[n];w.s=q;w.N=N;w.max=q.mu*Tn.mu*accroche(Tn,surfRoue[n])*(fr>.05&&vx>.4?Tn.morsure:1)*(q.meuble?Tn.meuble:1)*(A.stab?1.08:1)*(n>1?1.17:1.13)*sens*eau*etatPneu(n,q)*(latRoue[n]>L+1?1:1-.16*souille[n])*N}
+for(let n=0;n<4;n++){const q=PNEU[surfRoue[n]],N=appuis[n]>0?(recep>0?Math.min(appuis[n],PESANTEUR*.4):appuis[n])+av*av*Tn.appui/4:0,sens=borne(1.09-.09*N/(PESANTEUR/4),.8,1.08),eau=surfRoue[n]==='humide'?1-borne((av-22)/200,0,.12):1,w=pn[n];w.s=q;w.N=N;w.max=q.mu*Tn.mu*accroche(Tn,surfRoue[n])*(fr>.05&&vx>.4?Tn.morsure:1)*(q.meuble?Tn.meuble:1)*(A.stab?1.08:1)*(n>1?1.17:1.13)*sens*eau*(n>1&&!main?1-.3*drift:1)*etatPneu(n,q)*(latRoue[n]>L+1?1:1-.16*souille[n])*N}
 const picAv=((pn[0].N+.001)*pn[0].s.pic+(pn[1].N+.001)*pn[1].s.pic)/(pn[0].N+pn[1].N+.002),muAv=(pn[0].max+pn[1].max)/(pn[0].N+pn[1].N+.01)||1;
 // ── direction : le volant demande un angle de dérive au pneu avant, d'où un contre-braquage naturel
 const beta=Math.atan2(vl,Math.max(av,3)),flanc=Math.atan2(vl+a*lacet,Math.max(av,3)),vit=borne((vx-3)/9,0,1),vise=volant;
@@ -3726,12 +3726,12 @@ const cible=(1-vit)*dir*.55+vit*((dir+tireur*degats*.09)*(picAv*1.22/Math.max(1,
 const partA=Tn.avant,partB=1-partA,uMot=partA*(roueU[0]+roueU[1])/2+partB*(main?av:(roueU[2]+roueU[3])/2);coupure=Math.max(0,coupure-h);
 regime=borne(Math.max(Math.abs(uMot),av*.6)/(V.max*RAPPORTS[rapport]),.12,1.06);
 if(vx>0&&!coupure&&!enAir){if(regime>.96&&rapport<5&&gaz>.1&&av>(V.max*RAPPORTS[rapport])*.8){rapport++;coupure=.12}else if(rapport&&av<(V.max*RAPPORTS[rapport-1])*.68){rapport--;coupure=.05}}
-degats=Math.max(0,degats-h/14);turbo+=(gaz*borne(regime*2.2-.3,0,1)-turbo)*Math.min(1,h*(gaz>turbo?4.5:7));
+degats=Math.max(0,degats-h/14);gazE+=(gaz-gazE)*Math.min(1,h*(gaz>gazE?13:24));turbo+=(gaz*borne(regime*2.2-.3,0,1)-turbo)*Math.min(1,h*(gaz>turbo?4.5:7));
 const puiss=1.3*V.max*(Tn.cx*V.max**2+.35);let pousse=0,frein=0;
 if(fr>.05&&vx>.4)frein=fr*Tn.freins;else if(fr>.05){arret+=h;if(arret>.35||vx<-.3)pousse=-7*fr*Math.max(0,1+vx/8)}
 if(fr<.05||vx>.6)arret=0;
 // en prise : couple du rapport engagé ; gaz lâchés : frein moteur, d'autant plus fort que le rapport est court
-if(gaz>0&&fr<.05)pousse=gaz*(1-.25*degats)*Math.min(Tn.force*1.08,puiss*1.03*couple(regime)/(V.max*RAPPORTS[rapport]))*(.84+.16*turbo)*(coupure?.12:1);else if(!pousse&&vx>.5)pousse=-(.7+34*regime/(V.max*RAPPORTS[rapport]));
+if(gaz>0&&fr<.05)pousse=gazE*(1-.25*degats)*Math.min(Tn.force*1.08,puiss*1.03*couple(regime)/(V.max*RAPPORTS[rapport]))*(.84+.16*turbo)*(coupure?.12:1);else if(!pousse&&vx>.5)pousse=-(.7+34*regime/(V.max*RAPPORTS[rapport]));
 // ── quatre pneus : chaque roue tourne à sa vitesse, les différentiels freinent celle qui s'emballe
 const cb=Math.cos(braquage),sb=Math.sin(braquage),charge=Math.min(1,somme/PESANTEUR),uAv=(roueU[0]+roueU[1])/2,uAr=(roueU[2]+roueU[3])/2,central=main?0:borne((uAr-uAv)*1.1,-2.5,2.5)*Math.min(1,partA*2.4),reel=vx<0?-1:1;
 ax=ay=0;let mz=0;patine=0;
@@ -3753,10 +3753,14 @@ const devers=((solRoue[0]+solRoue[2])-(solRoue[1]+solRoue[3]))/4/(F.l-.1);
 const axT=ax-trainee-borne(pe,-.3,.3)*9*charge;
 const nvx=vx+(axT+vl*lacet)*h,nvl=vl+(ay-borne(devers,-.3,.3)*9*charge-vx*lacet)*h;vx=nvx;vl=nvl;
 lacet+=mz*h;
+// dérapage tenu : le frein à main le lance, le volant règle l'angle, les gaz l'entretiennent ; volant relâché ou gaz coupés, la voiture se redresse
+if(main&&!A.stab&&vx>7&&!enAir&&Math.abs(dir)>.2){driftS=Math.sign(dir);drift=Math.min(1,drift+h*6)}else if(drift>0){const q=dir*driftS;drift=Math.max(0,drift-h*(enAir||vx<5||fr>.05?4:gaz<.2?2.2:q<.12?1.8:0))}
+if(drift>0&&!main&&!enAir){const q=dir*driftS,b=(q>0?.1+.5*q:Math.max(0,.1+.3*q))*(picAv>.2?1:.82),vis=borne(ay/Math.max(vx,7)+(beta+driftS*b)*4.2,-2.6,2.6);lacet+=(vis-lacet)*Math.min(1,h*18)*drift;const pousseG=gazE*drift*Math.min(.6,Math.abs(beta))*muAv*PESANTEUR*(picAv>.2?.36:.4)*h/Math.max(av,1);vx+=vx*pousseG;vl+=vl*pousseG}
+const libre=main?1:1-drift;
 // stabilité : aide légère, pour rester pilotable au pouce sans gommer la glisse
-lacet-=lacet*((A.stab?1.9:AIDE.amorti*(main?.3:gaz<.05&&fr<.05?.6:1))+(av<4?3:0))*h*charge;
-{const tenue=muAv*PESANTEUR/Math.max(av,7)*(picAv>.2?AIDE.meuble:AIDE.dur)+(main?1.7:.15),trop=Math.abs(lacet)-tenue;if(trop>0&&!enAir)lacet-=Math.sign(lacet)*trop*Math.min(1,(main?3:8)*h);
-const lim=A.stab?.2:picAv>.24?AIDE.angle:picAv>.2?.46:AIDE.angleDur,d=Math.abs(beta)-lim;if(d>0&&av>6&&!enAir)lacet+=Math.sign(beta)*d*(main?5:A.stab?34:AIDE.rappel)*h}
+lacet-=lacet*((A.stab?1.9:AIDE.amorti*(main?.3:gaz<.05&&fr<.05?.6:1))+(av<4?3:0))*h*charge*libre;
+{const tenue=muAv*PESANTEUR/Math.max(av,7)*(picAv>.2?AIDE.meuble:AIDE.dur)+(main?1.7:.15),trop=Math.abs(lacet)-tenue;if(trop>0&&!enAir)lacet-=Math.sign(lacet)*trop*Math.min(1,(main?3:8)*h)*libre;
+const lim=A.stab?.2:picAv>.24?AIDE.angle:picAv>.2?.46:AIDE.angleDur,d=Math.abs(beta)-lim;if(d>0&&av>6&&!enAir)lacet+=Math.sign(beta)*d*(main?5:A.stab?34:AIDE.rappel)*h*libre}
 if(enAir>.1)lacet*=1-1.6*h;if(recep>0&&av>6){lacet+=(beta*7-lacet*3.5)*recep*h*2;vl*=1-1.5*recep*h}
 if(!(gaz>0||fr>.05&&pousse<0)&&av<.5){vx*=1-6*h;vl*=1-10*h}
 // aide à la direction
@@ -3818,10 +3822,10 @@ if(A.frein&&vx>8){const l=vmaxi[(idx+4)%N]*REG.allure*Math.sqrt(accroche(REG,sur
 const axe=k.x||0;CMD[0]=gaz;CMD[1]=fr;CMD[2]=(k.g?1:0)-(k.d?1:0)-Math.sign(axe)*Math.pow(Math.abs(axe),1.35);CMD[3]=!!(k.m||k.mt);return CMD}
 // poussière, projections, eau et traces, une fois par image
 const POT=[.46],SF_FUMEE='#e2e2df';function effets(dt){const F=V.forme,s=Math.sin(cap),c=Math.cos(cap),av=Math.abs(v);
-if(atterri){chocCam=Math.max(chocCam,atterri*.25);A.vibre&&navigator.vibrate&&navigator.vibrate(Math.round(20+atterri*30));for(let n=0;n<4;n++){const q=PNEU[surfRoue[n]];for(let i=0;i<(q.meuble?8:3);i++)souffler(roueX[n],solRoue[n]+.12,roueZ[n],(s*vx+c*vl)*.4+hasard(-2.2,2.2),hasard(.3,1.5)*atterri+.2,(c*vx-s*vl)*.4+hasard(-2.2,2.2),q.meuble?q.poudre:'#c9c6bf',hasard(.5,.9),hasard(.6,1.1),(q.meuble?.5:.2)*atterri+.05)}atterri=0}for(let n=0;n<4;n++){const sf=PNEU[surfRoue[n]],ar=n>1,gl=Math.min(2,Math.abs(derapage[n])),spin=Math.min(1,patineR[n]*2),main=ar&&(k.m||k.mt)&&av>3,contact=appuis[n]>.6;
+if(atterri){CAH[1]-=atterri*.55;chocCam=Math.max(chocCam,atterri*.25);A.vibre&&navigator.vibrate&&navigator.vibrate(Math.round(20+atterri*30));for(let n=0;n<4;n++){const q=PNEU[surfRoue[n]];for(let i=0;i<(q.meuble?8:3);i++)souffler(roueX[n],solRoue[n]+.12,roueZ[n],(s*vx+c*vl)*.4+hasard(-2.2,2.2),hasard(.3,1.5)*atterri+.2,(c*vx-s*vl)*.4+hasard(-2.2,2.2),q.meuble?q.poudre:'#c9c6bf',hasard(.5,.9),hasard(.6,1.1),(q.meuble?.5:.2)*atterri+.05)}atterri=0}for(let n=0;n<4;n++){const sf=PNEU[surfRoue[n]],ar=n>1,gl=Math.min(2,Math.abs(derapage[n])),spin=Math.min(1,patineR[n]*2),main=ar&&(k.m||k.mt)&&av>3,contact=appuis[n]>.6;
 const f=contact&&av>2.5?(sf.meuble?Math.min(.75,.16+gl*.22+spin*.5+(main?.4:0)):Math.min(.9,Math.max(0,gl-1.15)*.9+(spin>.25?spin*.7:0)+(main?.75:0)+(freine&&av>8&&k.f?.12:0))):0;
 tracer(n,roueX[n],solRoue[n],roueZ[n],c,-s,f,sf);if(!contact)continue;const wx=roueX[n]-s*.3,wz=roueZ[n]-c*.3,y=solRoue[n]+.18,bx=(s*vx+c*vl),bz=(c*vx-s*vl);
-if(sf.meuble&&av>5){const force=Math.min(1,av/28+gl*.3+spin*.6);if(Math.random()<dt*(ar?46:12)*force){const el=ar?hasard(.55,.93):.28;souffler(wx,y,wz,bx*el+hasard(-1.2,1.2),hasard(.5,1.7)*force+.3,bz*el+hasard(-1.2,1.2),sf.poudre,hasard(.55,1),surfRoue[n]==='boue'?.6:hasard(.8,1.5),surfRoue[n]==='boue'?.35:.3*force+.06)}
+if(sf.meuble&&av>5){const force=Math.min(1,av/28+gl*.3+spin*.6);if(Math.random()<dt*(ar?46:12)*force*(sf===PNEU.sable||sf===PNEU.dune?1.5:1)){const el=ar?hasard(.55,.93):.28;souffler(wx,y,wz,bx*el+hasard(-1.2,1.2),hasard(.5,1.7)*force+.3,bz*el+hasard(-1.2,1.2),sf.poudre,hasard(.55,1),surfRoue[n]==='boue'?.6:hasard(.8,1.5),surfRoue[n]==='boue'?.35:.3*force+.06)}
 const rip=Math.min(1,Math.max(0,gl-.55)+spin*.7+(main?.6:0));if(rip>.15&&Math.random()<dt*34*rip*Math.min(1,av/12))souffler(wx,y,wz,bx*.5+c*vl*.35+hasard(-1,1),hasard(.6,2.1),bz*.5-s*vl*.35+hasard(-1,1),sf.poudre,hasard(.6,1.05),hasard(.8,1.4),.2+.2*rip);if(Math.random()<dt*(ar?34+46*rip:30*rip)*force)souffler(wx,y,wz,bx*(.38-.2*spin)+c*vl*.5+hasard(-2,2),hasard(1.5,4.5)+rip*1.2,bz*(.38-.2*spin)-s*vl*.5+hasard(-2,2),surfRoue[n]==='herbe'?'#5c5a34':surfRoue[n]==='boue'?'#3d2b1a':BORD==='poudreuse'&&sf!==PNEU.gravier&&sf!==PNEU.terre?'#f3f7fb':SABLE?sf.poudre:'#8d7d68',hasard(.045,.115+.05*rip),.8,1,true)}
 else if(AMB.pluie||surfRoue[n]==='humide'||surfRoue[n]==='eau'){if(av>4&&Math.random()<dt*38)souffler(wx,y,wz,bx*.5+hasard(-.8,.8),hasard(.6,1.6),bz*.5+hasard(-.8,.8),'#dbe4e8',hasard(.4,.7),.55,.26*Math.min(1,av/25))}
 else if(surfRoue[n]==='glace'){const e=Math.min(1,av/30)*.35+gl*.45+spin*.5;if(av>4&&Math.random()<dt*(ar?30:10)*e)souffler(wx,y-.08,wz,bx*.42+hasard(-1.6,1.6),hasard(.6,2.6),bz*.42+hasard(-1.6,1.6),Math.random()<.5?'#f4faff':'#cfe4f2',hasard(.025,.06),hasard(.35,.7),.95,true);
@@ -3833,7 +3837,7 @@ salir(dt);const plein=(k.a||k.p>.6)&&!freine;if((pleinAvant&&!plein&&regime>.72|
 envoyerTraces();animerGrains(dt)}
 let dehorsAvant=false,traine=0,pleinAvant=false,rapportAvant=0;
 // caméra : ressorts sur la position, regard vers la trajectoire réelle quand la voiture glisse
-let camCap=null,camY=0,camR=0,fov=60,secX=0,secY=0,solCam=0,incl=0,camL=0;
+let camCap=null,camY=0,camR=0,fov=60,secX=0,secY=0,solCam=0,incl=0,camL=0,camV=0,camP=0;
 // ex : course de chaque roue (d, mètres sous la position de repos) et sa vitesse (v). Au sol, la roue suit le terrain ; en l'air, elle descend sous son poids jusqu'à la butée et y rebondit un peu
 const PV=new T.Vector3(),QV=new T.Quaternion(),QW=new T.Quaternion(),EV=new T.Euler(0,0,0,'YXZ'),AXZ=new T.Vector3(0,0,1),COURSE=.13,HAUTC=.12;let dtVue=0;const courses=[0,1,2,3].map(()=>({d:0,v:0}));
 const pencher=(q,k,m)=>q+borne(q*k,-m,m);
@@ -3851,7 +3855,7 @@ const CAH=[0,0,0,0,0,0],RUDE={asphalte:.05,bosse:.6,humide:.05,paves:.3,terre:.5
 function ressort(i,cible,w,dt,m){CAH[i+1]+=((cible-CAH[i])*w*w-CAH[i+1]*w*.9)*dt;CAH[i]=borne(CAH[i]+CAH[i+1]*dt,-m,m)}
 function tressauter(dt){if(!actif||!dt){if(!actif)CAH.fill(0);return}let r=0,g=0,av=0;for(let n=0;n<4;n++){const q=appuis[n]>.6?RUDE[surfRoue[n]]||0:0;r+=q/4;g+=n%2?-q:q;av+=n<2?q:-q}const e=Math.min(1,Math.abs(vx)/16),saut=r-rudeL;rudeL+=saut*Math.min(1,dt*7);
 if(Math.abs(saut)>.2&&e>.4){CAH[1]-=Math.abs(saut)*e*dt*3.4;CAH[3]-=saut*e*dt*2.2}const d=tourne[0]*.62,k=r*e;
-const pas=dt/2;for(let i=0;i<2;i++){ressort(0,k*.011*(Math.sin(d)+.7*Math.sin(d*.57+1.7)),12,pas,.028);ressort(2,k*.0065*(Math.sin(d*.83+.6)+.6*Math.sin(d*.41))-av*e*.003,11,pas,.016);ressort(4,k*.009*(Math.sin(d*.71+2.1)+.7*Math.sin(d*.37+.4))+g*e*.004,10,pas,.022)}}
+const pas=dt/2;for(let i=0;i<2;i++){ressort(0,k*.011*(Math.sin(d)+.7*Math.sin(d*.57+1.7)),12,pas,.045);ressort(2,k*.0065*(Math.sin(d*.83+.6)+.6*Math.sin(d*.41))-av*e*.003,11,pas,.016);ressort(4,k*.009*(Math.sin(d*.71+2.1)+.7*Math.sin(d*.37+.4))+g*e*.004,10,pas,.022)}}
 function poserVoiture(){const F=V.forme;DISQUES[0].material.opacity=borne((Math.abs(vx)-9)/16,0,.88);auto.position.set(x,corpsY,z);auto.rotation.set(0,cap,0);// mouvement de caisse un peu accentué pour rester lisible sur un petit écran, sans jamais dépasser quelques degrés de plus que la réalité
 tressauter(dtVue);caisse.rotation.set(-pencher(tang,.5,.03)+CAH[2],0,pencher(roul,.8,.055)+CAH[4]);caisse.position.y=-REG.cg*tang+CAH[0];caisse.updateMatrix();
 for(let n=0;n<4;n++)poserRoue(roues[n],caisse,courses[n],(n%2?-1:1)*(F.l-.1),F.ess[n>>1],F,solRoue[n]-corpsY,dtVue,tourne[n]/F.r%(Math.PI*2),n<2?braquage:0);tendreBras(F);
@@ -3872,7 +3876,7 @@ const h0=A.haute,recul=(h0?7.2:6)+borne(ax*-.0,-.5,.5)+Math.min(1,Math.abs(vx)/5
 const s=Math.sin(camCap),co=Math.cos(camCap),haut=h0?3.7:2.35,ec=(camL=neuf?0:camL+((A.secousses&&!chute?borne(-roul*7,-.42,.42):0)-camL)*lisser(2.4)),cx=x-s*camR+co*ec,cz=z-co*camR-s*ec;const p=pteL/2.4;
 chocCam=Math.max(0,chocCam-dt*2.6);const choc=A.secousses?chocCam*chocCam*.05:0;secX=Math.sin(temps_u.value*47)*choc;secY=Math.sin(temps_u.value*39)*choc;
 solCam=neuf?terre(cx,cz):solCam+(terre(cx,cz)-solCam)*lisser(8);cam.position.set(cx+secX,Math.max(camY+haut-p*4,solCam+1.3,terre(cx,cz)+.9)+secY,cz+secX);
-fov+=((h0?66:60)+Math.min(1,Math.abs(vx)/55)*17+borne(axL,-6,12)*(A.secousses?.32:0)-fov)*lisser(3.6);cam.fov=fov;cam.updateProjectionMatrix();cam.lookAt(x+s*(chute?1.5:7),chute?Math.max(corpsY,camY-11):camY+(h0?.8:1.05)+p*5+secY*.4,z+co*(chute?1.5:7));incl+=(borne(-lacet*(A.secousses?.02:.012),-.032,.032)-incl)*lisser(3.2);cam.rotateZ(incl);
+fov+=((h0?66:60)+Math.min(1,Math.abs(vx)/55)*17+borne(axL,-6,12)*(A.secousses?.32:0)-fov)*lisser(3.6);cam.fov=fov;cam.updateProjectionMatrix();{const v=A.secousses&&!chute;camV=neuf?0:camV+((v?borne(lacet*.6,-.85,.85):0)-camV)*lisser(2.6);camP=neuf?0:camP+((v?borne(axL*.014,-.22,.14):0)-camP)*lisser(3)}cam.lookAt(x+s*(chute?1.5:7)+co*camV,chute?Math.max(corpsY,camY-11):camY+(h0?.8:1.05)+p*5+secY*.4+camP,z+co*(chute?1.5:7)-s*camV);incl+=(borne(-lacet*(A.secousses?.02:.012),-.032,.032)-incl)*lisser(3.2);cam.rotateZ(incl);
 placerSoleil(x+s*20,corpsY,z+co*20);rendre();carte()}
 // vitrine du menu : la caméra tourne lentement autour de la voiture, sur le tracé choisi
 let angleV=.75;
@@ -3985,7 +3989,7 @@ if(d>0&&d<9+r.vs*.45&&Math.abs(e)<2.3&&r.vs>o.vs-1&&(!vu||d<vuD)){vu=o;vuD=d;vuE
 if(Math.abs(d)<5&&Math.abs(e)<2.8)cible=e<0?Math.max(cible,o.lat+2.45):Math.min(cible,o.lat-2.45)}
 if(vu){if(r.face!==vu){r.face=vu;r.cote=vuE>.4?-1:vuE<-.4?1:vu.lat>0?-1:1}if(Math.abs(vu.lat+r.cote*2.5)>L-1.1)r.cote*=-1;cible=vu.lat+r.cote*2.5;if(vuD<5.6&&Math.abs(vuE)<1.95)vise=Math.min(vise,Math.max(0,vu.vs-.6))}else r.face=null;
 cible=borne(cible,1.2-L,L-1.2);
-const puiss=1.3*R0.max*(R0.cx*R0.max**2+.35),pousse=Math.min(R0.force*.92,q.mu*13,puiss*.9/Math.max(r.vs,8))-R0.cx*r.vs*r.vs-(1-Math.min(1,D.allure*RYTHME[choixT]))*9,a=borne((vise-r.vs)*5,-15*q.mu,Math.max(.3,pousse));r.vs=Math.max(0,r.vs+a*dt);r.acc+=(a-r.acc)*Math.min(1,dt*8);
+const puiss=1.3*R0.max*(R0.cx*R0.max**2+.35),pousse=Math.min(R0.force*.92,q.mu*13,puiss*.9/Math.max(r.vs,8))-R0.cx*r.vs*r.vs-Math.max(0,q.frot-1.5)-(1-Math.min(1,D.allure*RYTHME[choixT]))*9,a=borne((vise-r.vs)*5,-15*q.mu,Math.max(.3,pousse));r.vs=Math.max(0,r.vs+a*dt);r.acc+=(a-r.acc)*Math.min(1,dt*8);
 const vm=.5+Math.min(3.4,r.vs*.13);r.vl+=(borne((cible-r.lat)*1.7,-vm,vm)-r.vl)*Math.min(1,dt*4.5);r.lat+=r.vl*dt;if(Math.abs(r.lat)>L-.9){r.lat=Math.sign(r.lat)*(L-.9);r.vl*=-.2;r.vs*=1-.8*dt}
 const j=(i+1)%N,dX=pts[j].x-pts[i].x+(piste.tz[j]-piste.tz[i])*r.lat,dZ=pts[j].z-pts[i].z-(piste.tx[j]-piste.tx[i])*r.lat,avant=r.p;r.p+=r.vs*dt/Math.max(.4,lg(dX,dZ));r.lac+=(-r.tete*30-r.lac*6)*dt;r.tete+=r.lac*dt;r.roule+=r.vs*dt;if(!r.fin&&r.p>=3*N)r.fin=temps-dt*(r.p-3*N)/Math.max(1e-6,r.p-avant)}
 function poserRival(r,dt){const q=mod(r.p),i=Math.floor(q),f=q-i,j=(i+1)%N,F=r.F,l=r.lat,P=piste;r.x=(pts[i].x+P.tz[i]*l)*(1-f)+(pts[j].x+P.tz[j]*l)*f;r.z=(pts[i].z-P.tx[i]*l)*(1-f)+(pts[j].z-P.tx[j]*l)*f;
@@ -4109,7 +4113,7 @@ z.blur();z.hidden=true;fenetre('Remplacer la progression ?','Dans le code : '+en
 fenetre('Restaurer ma progression','Colle ici le code gardé dans l’app Notes.','Coller le code',async()=>{if(z.value.trim())return verifier();try{z.value=await navigator.clipboard.readText()}catch(e){}if(z.value.trim())verifier();else{$('x-note').textContent='Appuie longuement dans la case, puis Coller.';z.focus()}});
 z.oninput=()=>{$('x-ok').textContent=z.value.trim()?'Vérifier':'Coller le code'}}
 $('x-non').onclick=fermerTransfert;$('transfert').onkeydown=e=>{if(e.code==='Escape')fermerTransfert()};
-{const d=document.createElement('div');d.id='progres';for(const[nom,f]of[['Sauvegarder ma progression',sauvegarder],['Restaurer',restaurer]]){const b=document.createElement('button');b.textContent=nom;b.onclick=f;d.appendChild(b)}$('reglages').appendChild(d);const v=document.createElement('small');v.textContent='Version 39.0';v.style.cssText='grid-column:1/-1;flex-basis:100%;padding:8px 14px;color:#5d6167;font-size:.95rem';$('reglages').appendChild(v)}
+{const d=document.createElement('div');d.id='progres';for(const[nom,f]of[['Sauvegarder ma progression',sauvegarder],['Restaurer',restaurer]]){const b=document.createElement('button');b.textContent=nom;b.onclick=f;d.appendChild(b)}$('reglages').appendChild(d);const v=document.createElement('small');v.textContent='Version 40.0';v.style.cssText='grid-column:1/-1;flex-basis:100%;padding:8px 14px;color:#5d6167;font-size:.95rem';$('reglages').appendChild(v)}
 {const n=document.createElement('p');n.id='note';n.setAttribute('role','status');$('reglages').appendChild(n)}
 const mini=new T.WebGLRenderer({alpha:true,antialias:true}),salon=new T.Scene(),oeil=new T.PerspectiveCamera(24,168/104,.1,50);
 mini.setSize(336,208,false);mini.outputEncoding=T.sRGBEncoding;mini.toneMapping=T.ACESFilmicToneMapping;salon.environment=new T.PMREMGenerator(mini).fromScene(sceneReflet,.01).texture;oeil.position.set(0,2.4,7.6);oeil.lookAt(0,.75,0);
