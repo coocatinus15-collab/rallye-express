@@ -14,7 +14,7 @@ Installer sur un téléphone
 Contenu
   index.html             le jeu
   three.min.js           le moteur 3D (Three.js r128, licence MIT)
-  polices/               Barlow Condensed (licence SIL Open Font 1.1)
+  polices/               Barlow Condensed et Saira Extra Condensed (licence SIL Open Font 1.1)
   icones/                icônes de l'application
   manifest.webmanifest   nom, icônes et plein écran
   sw.js                  jeu hors connexion
